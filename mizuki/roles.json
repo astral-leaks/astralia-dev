@@ -1,0 +1,1342 @@
+{
+  "bindings.contracts.json": {
+    "bindings": [
+      {
+        "name": "input_axis",
+        "method": { "layout": "input_axes", "method_index": 7 },
+        "derive": "tail_jump",
+        "hook": true
+      },
+      {
+        "name": "input_axis_raw",
+        "method": { "layout": "input_axes", "method_index": 8 },
+        "derive": "tail_jump",
+        "hook": true
+      },
+      {
+        "name": "camera_view_auto_guard",
+        "method": { "layout": "camera", "method_index": 136 },
+        "derive": "zero_byte_store"
+      },
+      {
+        "name": "camera_projection_auto_guard",
+        "method": { "layout": "camera", "method_index": 140 },
+        "derive": "boolean_store_set"
+      },
+      {
+        "name": "world_shift",
+        "method": { "layout": "world_coordinates", "method_index": 23 }
+      },
+      {
+        "name": "world_relative",
+        "method": { "layout": "world_coordinates", "method_index": 25 }
+      },
+      {
+        "name": "entity_colliders",
+        "method": { "layout": "entity", "method_index": 324 }
+      },
+      {
+        "name": "sprint_modifier_remove",
+        "method": { "layout": "sprint_container", "method_index": 843 }
+      },
+      {
+        "name": "paimon_show",
+        "method": { "layout": "paimon", "method_index": 12 }
+      },
+      {
+        "name": "paimon_hide",
+        "method": { "layout": "paimon", "method_index": 11 },
+        "hook": true
+      },
+      {
+        "name": "cutin_request",
+        "method": { "layout": "cutin", "method_index": 211 },
+        "hook": true
+      },
+      {
+        "name": "endure_remove",
+        "method": { "layout": "endurance", "method_index": 18 }
+      },
+      {
+        "name": "endure_add",
+        "method": { "layout": "endurance", "method_index": 5 }
+      },
+      {
+        "name": "map_world_point",
+        "method": { "layout": "world_map", "method_index": 635 },
+        "hook": true
+      },
+      {
+        "name": "map_click_world",
+        "method": { "layout": "world_map", "method_index": 232 },
+        "hook": true,
+        "rebind_calls": "map_world_point",
+        "rebind_rect_transform": "world_map_rectangle"
+      },
+      {
+        "name": "time_set",
+        "method": { "layout": "clock", "method_index": 29 }
+      },
+      {
+        "name": "time_get",
+        "method": { "layout": "clock", "method_index": 15 }
+      },
+      {
+        "name": "time_mode_set",
+        "method": { "layout": "clock", "method_index": 26 }
+      },
+      {
+        "name": "sprint_tick_guard",
+        "method": { "layout": "sprint_state", "method_index": 147 },
+        "rebind_compares_boolean": true
+      },
+      {
+        "name": "sprint_enter_guard",
+        "method": { "layout": "sprint_state", "method_index": 191 }
+      },
+      {
+        "name": "avatar_lookup",
+        "method": { "layout": "entity_manager", "method_index": 73 },
+        "rebind_avatar_getter": true
+      },
+      {
+        "name": "map_click",
+        "method": { "layout": "legacy_map", "method_index": 12 },
+        "hook": true,
+        "rebind_rect_transform": "legacy_map_rectangle"
+      },
+      {
+        "name": "map_gen_world",
+        "method": { "layout": "map_generator", "method_index": 156 }
+      },
+      {
+        "name": "paimon_entity",
+        "method": { "layout": "paimon_entity", "method_index": 160 }
+      },
+      {
+        "name": "managed_type",
+        "method": { "layout": "managed_type", "method_index": 103 }
+      },
+      {
+        "name": "managed_string_ansi",
+        "method": { "layout": "managed_string", "method_index": 18 }
+      },
+      {
+        "name": "animator_speed_get",
+        "method": { "layout": "animator", "method_index": 188 }
+      },
+      {
+        "name": "animator_speed_set",
+        "method": { "layout": "animator", "method_index": 189 }
+      },
+      {
+        "name": "shader_property",
+        "method": { "layout": "shader", "method_index": 39 }
+      },
+      {
+        "name": "cursor_lock_get",
+        "method": { "layout": "cursor", "method_index": 6 }
+      },
+      {
+        "name": "cursor_lock_set",
+        "method": { "layout": "cursor", "method_index": 7 }
+      },
+      {
+        "name": "child_components",
+        "method": { "layout": "game_object", "method_index": 32 }
+      },
+      {
+        "name": "gameobject_active_set",
+        "method": { "layout": "game_object", "method_index": 49 }
+      },
+      {
+        "name": "gameobject_active_get",
+        "method": { "layout": "game_object", "method_index": 50 }
+      },
+      {
+        "name": "fov_get",
+        "method": { "layout": "camera", "method_index": 1 }
+      },
+      {
+        "name": "fov_set",
+        "method": { "layout": "camera", "method_index": 2 }
+      },
+      {
+        "name": "view_get",
+        "method": { "layout": "camera", "method_index": 135 }
+      },
+      {
+        "name": "view_set",
+        "method": { "layout": "camera", "method_index": 136 }
+      },
+      {
+        "name": "projection_get",
+        "method": { "layout": "camera", "method_index": 139 }
+      },
+      {
+        "name": "projection_set",
+        "method": { "layout": "camera", "method_index": 140 }
+      },
+      {
+        "name": "nonjittered_get",
+        "method": { "layout": "camera", "method_index": 143 }
+      },
+      {
+        "name": "nonjittered_set",
+        "method": { "layout": "camera", "method_index": 144 }
+      },
+      {
+        "name": "screen_ray",
+        "method": { "layout": "camera", "method_index": 224 }
+      },
+      {
+        "name": "camera_main",
+        "method": { "layout": "camera", "method_index": 225 }
+      },
+      {
+        "name": "camera_pre_cull",
+        "method": { "layout": "camera", "method_index": 233 },
+        "hook": true
+      },
+      {
+        "name": "camera_post_render",
+        "method": { "layout": "camera", "method_index": 235 },
+        "hook": true
+      },
+      {
+        "name": "fog_get",
+        "method": { "layout": "camera", "method_index": 272 }
+      },
+      {
+        "name": "fog_set",
+        "method": { "layout": "camera", "method_index": 273 }
+      },
+      {
+        "name": "map_rect",
+        "method": { "layout": "map_rect", "method_index": 2 }
+      },
+      {
+        "name": "transform_get_position",
+        "method": { "layout": "transform", "method_index": 3 }
+      },
+      {
+        "name": "transform_set_position",
+        "method": { "layout": "transform", "method_index": 4 }
+      },
+      {
+        "name": "transform_get_forward",
+        "method": { "layout": "transform", "method_index": 39 }
+      },
+      {
+        "name": "map_inverse_point",
+        "method": { "layout": "transform", "method_index": 130 }
+      },
+      {
+        "name": "component_transform",
+        "method": { "layout": "component_transform", "method_index": 1 }
+      },
+      {
+        "name": "material_set",
+        "method": { "layout": "material", "method_index": 14 }
+      },
+      {
+        "name": "material_get",
+        "method": { "layout": "material", "method_index": 28 }
+      },
+      {
+        "name": "material_has",
+        "method": { "layout": "material", "method_index": 61 }
+      },
+      {
+        "name": "renderer_float_set",
+        "method": { "layout": "renderer", "method_index": 43 }
+      },
+      {
+        "name": "renderer_float_get",
+        "method": { "layout": "renderer", "method_index": 45 }
+      },
+      {
+        "name": "renderer_dither_get",
+        "method": { "layout": "renderer", "method_index": 72 }
+      },
+      {
+        "name": "renderer_dither_set",
+        "method": { "layout": "renderer", "method_index": 73 }
+      },
+      {
+        "name": "renderer_enabled_get",
+        "method": { "layout": "renderer", "method_index": 118 }
+      },
+      {
+        "name": "renderer_enabled_set",
+        "method": { "layout": "renderer", "method_index": 119 }
+      },
+      {
+        "name": "renderer_materials",
+        "method": { "layout": "renderer", "method_index": 151 }
+      },
+      {
+        "name": "collider_get",
+        "method": { "layout": "collider", "method_index": 1 }
+      },
+      {
+        "name": "collider_set",
+        "method": { "layout": "collider", "method_index": 2 }
+      },
+      {
+        "name": "physics_raycast",
+        "method": { "layout": "physics", "method_index": 34 }
+      },
+      {
+        "name": "gravity_get",
+        "method": { "layout": "physics_body", "method_index": 14 }
+      },
+      {
+        "name": "gravity_set",
+        "method": { "layout": "physics_body", "method_index": 15 }
+      },
+      {
+        "name": "kinematic_get",
+        "method": { "layout": "physics_body", "method_index": 18 }
+      },
+      {
+        "name": "kinematic_set",
+        "method": { "layout": "physics_body", "method_index": 19 }
+      },
+      {
+        "name": "body_position",
+        "method": { "layout": "physics_body", "method_index": 60 }
+      },
+      {
+        "name": "map_screen_world",
+        "method": { "layout": "map_screen", "method_index": 8 }
+      },
+      {
+        "name": "camera_nonjittered_auto_guard",
+        "method": { "layout": "camera", "method_index": 144 },
+        "derive": "boolean_store_set"
+      },
+      {
+        "name": "entity_manager_getter",
+        "derive": "static_pointer_field",
+        "selector": {
+          "return_field_owner": "manager_avatar_id"
+        }
+      },
+      {
+        "name": "ui_manager_getter",
+        "derive": "static_pointer_field",
+        "selector": {
+          "return_field_owner": "ui_camera"
+        }
+      },
+      {
+        "name": "float_parameter_value",
+        "method": { "layout": "float_parameter", "method_index": 1 },
+        "derive": "this_read_4"
+      },
+      {
+        "name": "bool_parameter_value",
+        "method": { "layout": "bool_parameter", "method_index": 1 },
+        "derive": "this_read_1"
+      },
+      {
+        "name": "sprint_global_present",
+        "direct_accessor": {
+          "anchor": {
+            "method": "GetGlobalValue",
+            "assembly": "Assembly-CSharp.dll",
+            "owner": "GadgetActor",
+            "space": "MoleMole"
+          },
+          "arguments": "(System.String)",
+          "result": "System.Boolean"
+        }
+      },
+      {
+        "name": "sprint_global_read",
+        "direct_accessor": {
+          "anchor": {
+            "method": "GetGlobalValue",
+            "assembly": "Assembly-CSharp.dll",
+            "owner": "GadgetActor",
+            "space": "MoleMole"
+          },
+          "arguments": "(System.String)",
+          "result": "System.Single"
+        }
+      },
+      {
+        "name": "sprint_global_write",
+        "direct_accessor": {
+          "anchor": {
+            "method": "SetGlobalValue",
+            "assembly": "Assembly-CSharp.dll",
+            "owner": "GadgetActor",
+            "space": "MoleMole"
+          },
+          "arguments": "(System.String,System.Single,System.Boolean,System.Boolean)",
+          "result": "System.Void"
+        }
+      },
+      {
+        "name": "fps_get",
+        "method": { "layout": "frame_rate", "method_index": 96 }
+      },
+      {
+        "name": "fps_set",
+        "method": { "layout": "frame_rate", "method_index": 97 },
+        "hook": true
+      },
+      {
+        "name": "vsync_get",
+        "method": { "layout": "vsync", "method_index": 96 }
+      },
+      {
+        "name": "vsync_set",
+        "method": { "layout": "vsync", "method_index": 97 },
+        "hook": true
+      },
+      {
+        "name": "screen_set_resolution",
+        "method": { "layout": "screen", "method_index": 6 }
+      },
+      {
+        "name": "screen_get_width",
+        "method": { "layout": "screen", "method_index": 12 }
+      },
+      {
+        "name": "screen_get_height",
+        "method": { "layout": "screen", "method_index": 13 }
+      },
+      {
+        "name": "enemy_direct_hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "hook": true
+      },
+      {
+        "name": "enemy_direct_hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "hook": true
+      },
+      {
+        "name": "enemy_direct_hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "hook": true
+      }
+    ],
+    "encounter_ui": true,
+    "enemy_reactions": true,
+    "native_derived_bindings": 5,
+    "schema": "mizuki.metadata-contracts/1",
+    "seed_only_bindings": 0
+  },
+  "fields.contracts.json": {
+    "field_groups": [
+      {
+        "name": "collection_lists",
+        "field": { "layout": "entity_collection", "field_index": 1, "member_kind": "field_set" },
+        "receiver": { "layout": "entity_collection" },
+        "static": false
+      },
+      {
+        "name": "sprint_container_lists",
+        "field": { "layout": "sprint_container", "field_index": 29, "member_kind": "field_set" },
+        "receiver": { "layout": "sprint_container_owner" },
+        "native_reader": { "layout": "sprint_container", "method_index": 843 },
+        "static": false
+      },
+      {
+        "name": "entity_collections",
+        "field": { "layout": "entity", "field_index": 38, "member_kind": "field_set" },
+        "receiver": { "layout": "entity" },
+        "static": false
+      }
+    ],
+    "fields": [
+      {
+        "name": "native_pointer",
+        "field": { "layout": "native_pointer", "field_index": 1 },
+        "receiver": { "layout": "native_pointer" },
+        "static": false
+      },
+      {
+        "name": "string_length",
+        "field": { "layout": "string_data", "field_index": 1 },
+        "receiver": { "layout": "string_data" },
+        "static": false
+      },
+      {
+        "name": "string_chars",
+        "field": { "layout": "string_data", "field_index": 2 },
+        "receiver": { "layout": "string_data" },
+        "static": false
+      },
+      {
+        "name": "sky_instance",
+        "field": { "layout": "sky", "field_index": 0 },
+        "receiver": { "layout": "sky" },
+        "static": true
+      },
+      {
+        "name": "entity_transform",
+        "field": { "layout": "entity", "field_index": 63 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "entity_body",
+        "field": { "layout": "entity", "field_index": 102 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "entity_visual",
+        "field": { "layout": "entity", "field_index": 65 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "entity_renderers",
+        "field": { "layout": "entity", "field_index": 31 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "entity_colliders",
+        "field": { "layout": "entity", "field_index": 93 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "entity_kind",
+        "field": { "layout": "entity", "field_index": 237 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "entity_resource_id",
+        "field": { "layout": "entity", "field_index": 147 },
+        "static": false
+      },
+      {
+        "name": "entity_property",
+        "field": { "layout": "entity", "field_index": 96 },
+        "receiver": { "layout": "entity" },
+        "static": false
+      },
+      {
+        "name": "component_owner",
+        "field": { "layout": "component_owner", "field_index": 6 },
+        "receiver": { "layout": "component_owner" },
+        "static": false
+      },
+      {
+        "name": "collection_owner",
+        "field": { "layout": "entity_collection", "field_index": 3 },
+        "receiver": { "layout": "entity_collection" },
+        "static": false
+      },
+      {
+        "name": "collection_logic_array",
+        "field": { "layout": "entity_collection", "field_index": 6 },
+        "receiver": { "layout": "entity_collection" },
+        "static": false
+      },
+      {
+        "name": "manager_avatar_id",
+        "field": { "layout": "entity_manager", "field_index": 94 },
+        "receiver": { "layout": "entity_manager" },
+        "static": false
+      },
+      {
+        "name": "manager_entities",
+        "field": { "layout": "entity_manager", "field_index": 10 },
+        "receiver": { "layout": "entity_manager" },
+        "static": false
+      },
+      {
+        "name": "movement_sprint",
+        "field": { "layout": "movement", "field_index": 128 },
+        "receiver": { "layout": "movement" },
+        "static": false
+      },
+      {
+        "name": "movement_mute",
+        "field": { "layout": "movement", "field_index": 129 },
+        "receiver": { "layout": "movement" },
+        "static": false
+      },
+      {
+        "name": "movement_body",
+        "field": { "layout": "movement", "field_index": 132 },
+        "receiver": { "layout": "movement" },
+        "static": false
+      },
+      {
+        "name": "movement_fsm",
+        "field": { "layout": "movement", "field_index": 190 },
+        "receiver": { "layout": "movement" },
+        "static": false
+      },
+      {
+        "name": "fsm_owner",
+        "field": { "layout": "sprint_state", "field_index": 31 },
+        "receiver": { "layout": "sprint_state" },
+        "static": false
+      },
+      {
+        "name": "fsm_dash_mute",
+        "field": { "layout": "sprint_state", "field_index": 47 },
+        "receiver": { "layout": "sprint_state" },
+        "static": false
+      },
+      {
+        "name": "fsm_first_dash",
+        "field": { "layout": "sprint_state", "field_index": 105 },
+        "receiver": { "layout": "sprint_state" },
+        "static": false
+      },
+      {
+        "name": "paimon_brain",
+        "field": { "layout": "paimon", "field_index": 0 },
+        "receiver": { "layout": "paimon" },
+        "static": false
+      },
+      {
+        "name": "paimon_visible",
+        "field": { "layout": "paimon", "field_index": 5 },
+        "receiver": { "layout": "paimon" },
+        "static": false
+      },
+      {
+        "name": "paimon_debug",
+        "field": { "layout": "paimon_debug", "field_index": 13 },
+        "receiver": { "layout": "paimon_debug" },
+        "static": false
+      },
+      {
+        "name": "clock_enabled",
+        "field": { "layout": "clock", "field_index": 22 },
+        "receiver": { "layout": "clock" },
+        "static": false
+      },
+      {
+        "name": "clock_mode",
+        "field": { "layout": "clock", "field_index": 9 },
+        "receiver": { "layout": "clock" },
+        "static": false
+      },
+      {
+        "name": "sky_clock",
+        "field": { "layout": "sky", "field_index": 669 },
+        "receiver": { "layout": "sky" },
+        "static": false
+      },
+      {
+        "name": "model_renderers",
+        "field": { "layout": "model_renderers", "field_index": 3 },
+        "receiver": { "layout": "model" },
+        "static": false
+      },
+      {
+        "name": "paimon_model_renderers",
+        "field": { "layout": "model_renderers", "field_index": 3 },
+        "receiver": { "layout": "paimon_model" },
+        "static": false
+      },
+      {
+        "name": "sprint_config_name",
+        "field": { "layout": "sprint_config", "field_index": 31 },
+        "receiver": { "layout": "sprint_config" },
+        "static": false
+      },
+      {
+        "name": "sprint_modifier_config",
+        "field": { "layout": "sprint_modifier", "field_index": 12 },
+        "receiver": { "layout": "sprint_modifier" },
+        "static": false
+      },
+      {
+        "name": "sprint_modifier_plugin",
+        "field": { "layout": "sprint_modifier", "field_index": 1 },
+        "receiver": { "layout": "sprint_modifier" },
+        "static": false
+      },
+      {
+        "name": "sprint_plugin_container",
+        "field": { "layout": "sprint_plugin_data", "field_index": 5 },
+        "receiver": { "layout": "sprint_plugin" },
+        "static": false
+      },
+      {
+        "name": "sprint_container_plugin",
+        "field": { "layout": "sprint_container", "field_index": 55 },
+        "receiver": { "layout": "sprint_container_owner" },
+        "static": false
+      },
+      {
+        "name": "enemy_controller_data",
+        "field": { "layout": "enemy_controller", "field_index": 0 },
+        "receiver": { "layout": "movement_group_01" },
+        "static": false
+      },
+      {
+        "name": "enemy_move_requested",
+        "field": { "layout": "enemy_movement", "field_index": 3 },
+        "receiver": { "layout": "enemy_movement" },
+        "static": false
+      },
+      {
+        "name": "enemy_move_blocked",
+        "field": { "layout": "enemy_movement", "field_index": 4 },
+        "receiver": { "layout": "enemy_movement" },
+        "static": false
+      },
+      {
+        "name": "enemy_move_vector",
+        "field": { "layout": "enemy_movement", "field_index": 10 },
+        "receiver": { "layout": "enemy_movement" },
+        "static": false
+      },
+      {
+        "name": "world_map_page",
+        "field": { "layout": "world_map", "field_index": 111 },
+        "receiver": { "layout": "world_map" },
+        "static": false
+      },
+      {
+        "name": "world_map_ui",
+        "field": { "layout": "world_map", "field_index": 86 },
+        "receiver": { "layout": "world_map" },
+        "static": false
+      },
+      {
+        "name": "world_map_rectangle",
+        "field": { "layout": "world_map", "field_index": 179 },
+        "receiver": { "layout": "world_map" },
+        "static": false
+      },
+      {
+        "name": "legacy_map_page",
+        "field": { "layout": "legacy_map", "field_index": 11 },
+        "receiver": { "layout": "legacy_map" },
+        "static": false
+      },
+      {
+        "name": "legacy_map_ui",
+        "field": { "layout": "legacy_map", "field_index": 9 },
+        "receiver": { "layout": "legacy_map" },
+        "static": false
+      },
+      {
+        "name": "legacy_map_rectangle",
+        "field": { "layout": "legacy_map", "field_index": 39 },
+        "receiver": { "layout": "legacy_map" },
+        "static": false
+      },
+      {
+        "name": "map_ui_map",
+        "field": { "layout": "map_ui", "field_index": 10 },
+        "receiver": { "layout": "map_ui" },
+        "static": false
+      },
+      {
+        "name": "map_active",
+        "field": { "layout": "map_state", "field_index": 63 },
+        "receiver": { "layout": "map_state" },
+        "static": false
+      },
+      {
+        "name": "map_page_container",
+        "field": { "layout": "map_page", "field_index": 11 },
+        "receiver": { "layout": "map_page" },
+        "static": false
+      },
+      {
+        "name": "map_page_rect",
+        "field": { "layout": "map_page", "field_index": 6 },
+        "receiver": { "layout": "map_page" },
+        "static": false
+      },
+      {
+        "name": "ui_camera",
+        "field": { "layout": "ui_camera", "field_index": 92 },
+        "receiver": { "layout": "ui_camera" },
+        "static": false
+      },
+      {
+        "name": "cutin_request_name",
+        "field": { "layout": "cutin_request_data", "field_index": 0 },
+        "receiver": { "layout": "cutin_request_data" },
+        "static": false
+      },
+      {
+        "name": "cutin_request_config",
+        "field": { "layout": "cutin_request_data", "field_index": 1 },
+        "receiver": { "layout": "cutin_request_data" },
+        "static": false
+      },
+      {
+        "name": "cutin_config_path",
+        "field": { "layout": "cutin_config", "field_index": 0 },
+        "receiver": { "layout": "cutin_config" },
+        "static": false
+      }
+    ],
+    "schema": "mizuki.field-contracts/1"
+  },
+  "hooks.contracts.json": {
+    "hooks": [
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_01" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_01" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_01" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_02" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_02" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_02" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_03" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_03" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_03" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_04" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_04" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_04" }
+      },
+      {
+        "action": "move_pair",
+        "method": { "layout": "movement_group_01", "method_index": 27 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_mode",
+        "method": { "layout": "movement_group_01", "method_index": 39 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_jump",
+        "method": { "layout": "movement_group_01", "method_index": 40 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_kind",
+        "method": { "layout": "movement_group_01", "method_index": 31 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_triple",
+        "method": { "layout": "movement_group_01", "method_index": 17 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_flag",
+        "method": { "layout": "movement_group_01", "method_index": 5 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_nullable",
+        "method": { "layout": "movement_group_01", "method_index": 13 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_target",
+        "method": { "layout": "movement_group_01", "method_index": 30 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_blend",
+        "method": { "layout": "movement_group_01", "method_index": 3 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_pair_secondary",
+        "method": { "layout": "movement_group_01", "method_index": 10 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_kind_pair",
+        "method": { "layout": "movement_group_01", "method_index": 25 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "move_target_secondary",
+        "method": { "layout": "movement_group_01", "method_index": 33 },
+        "receiver": { "layout": "movement_group_01" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_05" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_05" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_05" }
+      },
+      {
+        "action": "move_pair",
+        "method": { "layout": "movement_group_02", "method_index": 6 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_mode",
+        "method": { "layout": "enemy_controller", "method_index": 30 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_jump",
+        "method": { "layout": "movement_group_02", "method_index": 13 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_kind",
+        "method": { "layout": "movement_group_02", "method_index": 10 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_triple",
+        "method": { "layout": "enemy_controller", "method_index": 56 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_flag",
+        "method": { "layout": "enemy_controller", "method_index": 2 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_nullable",
+        "method": { "layout": "enemy_controller", "method_index": 48 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_target",
+        "method": { "layout": "movement_group_02", "method_index": 5 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_blend",
+        "method": { "layout": "movement_group_02", "method_index": 2 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_pair_secondary",
+        "method": { "layout": "enemy_controller", "method_index": 45 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_kind_pair",
+        "method": { "layout": "enemy_controller", "method_index": 18 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "move_target_secondary",
+        "method": { "layout": "movement_group_02", "method_index": 14 },
+        "receiver": { "layout": "movement_group_02" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_06" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_06" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_06" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_07" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_07" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_07" }
+      },
+      {
+        "action": "move_pair",
+        "method": { "layout": "enemy_controller", "method_index": 38 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_mode",
+        "method": { "layout": "movement_group_03", "method_index": 2 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_jump",
+        "method": { "layout": "enemy_controller", "method_index": 55 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_kind",
+        "method": { "layout": "movement_group_03", "method_index": 11 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_triple",
+        "method": { "layout": "enemy_controller", "method_index": 56 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_flag",
+        "method": { "layout": "enemy_controller", "method_index": 2 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_nullable",
+        "method": { "layout": "enemy_controller", "method_index": 48 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_target",
+        "method": { "layout": "enemy_controller", "method_index": 37 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_blend",
+        "method": { "layout": "enemy_controller", "method_index": 25 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_pair_secondary",
+        "method": { "layout": "enemy_controller", "method_index": 45 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_kind_pair",
+        "method": { "layout": "enemy_controller", "method_index": 18 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "move_target_secondary",
+        "method": { "layout": "movement_group_03", "method_index": 8 },
+        "receiver": { "layout": "movement_group_03" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_handler" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_handler" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_handler" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_08" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_08" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_08" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_09" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_09" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_09" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_10" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_10" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_10" }
+      },
+      {
+        "action": "move_pair",
+        "method": { "layout": "enemy_controller", "method_index": 38 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_mode",
+        "method": { "layout": "movement_group_04", "method_index": 1 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_jump",
+        "method": { "layout": "movement_group_04", "method_index": 15 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_kind",
+        "method": { "layout": "enemy_controller", "method_index": 1 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_triple",
+        "method": { "layout": "enemy_controller", "method_index": 56 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_flag",
+        "method": { "layout": "enemy_controller", "method_index": 2 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_nullable",
+        "method": { "layout": "enemy_controller", "method_index": 48 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_target",
+        "method": { "layout": "enemy_controller", "method_index": 37 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_blend",
+        "method": { "layout": "enemy_controller", "method_index": 25 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_pair_secondary",
+        "method": { "layout": "enemy_controller", "method_index": 45 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_kind_pair",
+        "method": { "layout": "enemy_controller", "method_index": 18 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "move_target_secondary",
+        "method": { "layout": "movement_group_04", "method_index": 5 },
+        "receiver": { "layout": "movement_group_04" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_11" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_11" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_11" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_12" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_12" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_12" }
+      },
+      {
+        "action": "hit",
+        "method": { "layout": "hit_handler", "method_index": 5 },
+        "receiver": { "layout": "hit_receiver_13" }
+      },
+      {
+        "action": "hit_secondary",
+        "method": { "layout": "hit_handler", "method_index": 126 },
+        "receiver": { "layout": "hit_receiver_13" }
+      },
+      {
+        "action": "hit_short",
+        "method": { "layout": "hit_handler", "method_index": 78 },
+        "receiver": { "layout": "hit_receiver_13" }
+      }
+    ],
+    "schema": "mizuki.virtual-hooks/1"
+  },
+  "abi.contracts.json": {
+    "collection_roots": [
+      {
+        "name": "list_source",
+        "field": { "layout": "list_source", "field_index": 0 },
+        "receiver": { "layout": "list_source" },
+        "static": false
+      },
+      {
+        "name": "dictionary_source",
+        "field": { "layout": "dictionary_source", "field_index": 87 },
+        "receiver": { "layout": "dictionary_source" },
+        "static": false
+      }
+    ],
+    "dictionary": { "layout": "dictionary_source", "method_index": 96 },
+    "list": { "layout": "list_source", "method_index": 6 }
+  },
+  "layouts": {
+    "animator": "d43ed24b933471f51567ab3c2bdc60e2d809df5dacd74de189b9f6015ee55acb",
+    "bool_parameter": "506e1d09d01d5709b13c91c78eaa4eb42ae0045952323ceb5884e07beaecbdf9",
+    "camera": "34ecbe45fd7c2c7503b7b913fe975f6115a2fc6cec53dc23ef70a97667ef0e21",
+    "clock": "6e248a8ec56c7610025ea4f735580bfc20367e00b0fd17998dd0443ec5ee2b1b",
+    "collider": "3e30fb792b480b590b3333b36d6fbd5e484c24b0d0197bbfb4c123096973e667",
+    "component_owner": "13ee5df52e4365d7cee72eb773333dd67ab6f2d479af152e595c1c3595c1add3",
+    "component_transform": "9805b88aa90850b2338fba9139b1b741f7cbd31fd6b2c79f564f14415e91c301",
+    "cursor": "e2f0497cd6e7d84788a46b795a1f86f10a4934ae10b8d8d3d8cdb0a4764ec90f",
+    "cutin": "b914ef7bb416015bc17b6a91927a92af8faffbfcee6ba57adf5cb72bd76cdfc6",
+    "cutin_config": "644c79a923289e10eb8cb293d095a3eefbaa299be73ec7ca87b83e69137f0ea3",
+    "cutin_request_data": "0c60cf1e955e4a98af268d036f1481854af93c3532aff9a54a707685145eb63f",
+    "dictionary_source": "5e05905bd4596b91c99cb0877345b0592209d7a025a7a2db5d288afd00801410",
+    "endurance": "8acbebad5599bfc4d55cc2a71a4801e834ba38f65ad7be8f87e33a621dc6a31d",
+    "enemy_controller": "ae8c63f5d705f80cd7479ee81e6a5dc809698c87b0cbecf6abdc2eddeecb383c",
+    "enemy_movement": "fae1d114fd7546eba0a74c5dc0e2322342b688385c101f0db7d7f90c9bb0a907",
+    "entity": "481a5b3a60a99674674e94d109051618550b2f379fb8709376e16513bf4b903d",
+    "entity_collection": "ca019c2f139c87d6ba12748e6041a2675603e329e45223930c6a0d5e3d933e3e",
+    "entity_manager": "ca2f4f546fb023508652977e2a7a1f7cf866449e111e6eee30e055c5650c6aa4",
+    "float_parameter": "21cb61ed57f78eede060862a2ebb6ab4d9b3ed3f1bce163c43aec69387a3ecde",
+    "frame_rate": "84d986414791290fffed55725fb4c61c62766908f861b597978917a7a570bdc4",
+    "game_object": "0189d11665198d44cd9f435a80b145160a68ba637a61022bd2709983f9f66b23",
+    "hit_handler": "5f26a89d5e62218aea6088b9f5d9d6f9dd157f48ae6bc893cd4cc380eef67929",
+    "hit_receiver_01": "ede6e703f9ce45bec197d940d4102fac4853299f4b3be69296accb4265f0c11f",
+    "hit_receiver_02": "edb3d10e93704753e89eb2c0d5dcdae468ff77b45a1799e4fee9ba1cc8457839",
+    "hit_receiver_03": "17fab53d3a946d9646194decda35b35fc3e0482e4f740e7333320d36e60bb2f2",
+    "hit_receiver_04": "838751f2a6930f53a035e25f99fa0834733884ea3a21e71c67dfdc13eccf76dc",
+    "hit_receiver_05": "aedd1f0a3a1897c466090adfd01ad62a3197ca7b2f5f6eca5722865dcc44a8c7",
+    "hit_receiver_06": "3ddb1808933963127bad14179be408be81afa81b8dc1b1bcc9906e9fedc378b1",
+    "hit_receiver_07": "6aa02861023cb29186dafc941fcc72a409521fe11ec2660ed9d43060abf5e746",
+    "hit_receiver_08": "36cc2142568f556876f735bf7009c4a7ab174f277f2c2c9374a2c00f45e4ff1f",
+    "hit_receiver_09": "75aa426d114756e563abca1d3f353aadd012b7eeaabc5919a8cba92ac57090e8",
+    "hit_receiver_10": "ff2a246f457d6116cc2f717dcc462c03e67ba43f86cc88df4233b78c32332ba0",
+    "hit_receiver_11": "6b55d0ea38bfcef7638c4cd03a74007247496d3abe7b5087ebc0c23c4754a967",
+    "hit_receiver_12": "9773277bbc8702418805850f79ca4b444be0d5b4af30044f7a2cf4e517474430",
+    "hit_receiver_13": "89f08d16be6d137b7fd5c1a3aaa26ef67f49cb53a995bf799e8d6ae62ccd22c5",
+    "input_axes": "17ea1ac0df0cc4226778b852d976ef24110be8ce07902bc7a3ac418456c40ae8",
+    "legacy_map": "976f768fac0a98e266f452c14f8cdf4a0782285348f70b665deb609ded950ae0",
+    "list_source": "69f22b7a8a897bec1bccfbd1c5c186cd404a1a1ec80cf899fcd3e2f81e21ae21",
+    "managed_string": "3e9ba9b451e7918d45b09ec02aaab0d3a571f1227371540cf656f89f568372e8",
+    "managed_type": "545ed2410c76359c21cee4ecde28dee987d375c95e80a36d993076bad840f36a",
+    "map_generator": "2976b34392f6ed422105536b8377f99914efebe6255541f287068c8795f384dd",
+    "map_page": "47bbbc0f8bf9466c784dd885e6666ac8b34f5cd1a53d98ccc5e109f8c46deaf2",
+    "map_rect": "ef4945babf35a20a6be30586179047fb96e4da0d7a2c97984ff74b34601735d6",
+    "map_screen": "58dd2ca46981ad26c32f95f2c3e5fe7e44a5c6b8222d65bc962e651ae00d2c04",
+    "map_state": "d106dc0fb3e3863ddbc75a9aa2f04bc6d5d1e9a293c483dec349006cdb10875a",
+    "map_ui": "53e7d02e8f959379c7cfbde74c5d9ddfefe63e09d507a6e1b136b6de797bba7d",
+    "material": "cb53d5a24584b751d206317550a82219ac7702b651c99972738310242f15a53e",
+    "model": "3740aaa495203645ba7fc6045bff12e1ceada07ad4084a21f45a5890b365788d",
+    "model_renderers": "4595e843c305a1194988541925b51f5eee12c1fd049d341b211dbd9e8353ad1e",
+    "movement": "9e90338f8db495e12a0d214f5a9006224aa383a6cd0fd5835500739b9edbc908",
+    "movement_group_01": "ee434d2833494360cfa5ef9b504e52b12ec448adfbaacce310e2cd3ea77c840b",
+    "movement_group_02": "eedd567128a772ed30ab0c3c291fa1a4b0e14196e303aa023c5d5e14fa89c30d",
+    "movement_group_03": "40e71cb51d9f98d658f691f4420cdd871c29bc86471d67e268da05f8c668abaf",
+    "movement_group_04": "9d65dda06c105e91b6e4d08b6ce0ce3e073951232eea753efb7bc5b9022095b4",
+    "native_pointer": "634502577bbbb55faf5a6c9a0bd09d8df146f523c13389fee3a71c44ba749f3d",
+    "paimon": "9a210a68ccdc50572ae010f4165054d87f6337b597526523adae80117d10d548",
+    "paimon_debug": "8f599d40920c5fd11f9e1250c6c1cb68af757bbd23bdbc9676e416e1138380ae",
+    "paimon_entity": "604f316da07f2de5303eda1cabfbc2b57528df4bac1c66b3e5ec32a62f8bbb26",
+    "paimon_model": "b3aa4e1cdfbc8e13496a77e6298593f63cef8ddfdd5d76f2a12df199aee7d67b",
+    "physics": "4e1ba0bcc592607c0bbdc2a1b2c2b2ad642d48df3a6a1783bd5ad459effc18c8",
+    "physics_body": "7b0df4b5cfad6474ebc246642672b6d7092becc3bc5e1a90a2b387c5e0a4f4c6",
+    "renderer": "f57d0e16990089345e96caa551df8c853fa94952a0d9cc68bbb6533a092c0e06",
+    "screen": "d52d6d5a4b41c17093c3e28d81710cda5b6882cd29843bba0ee5ac3e90eb630c",
+    "shader": "d1de580b41b090ef36ebb831a8f7be73ebac03b54f6976b1400b92f1cee9a2ff",
+    "sky": "6ca30bcac7a4383d7fc3746c771943c7b67a156f7d6d7fd79e9c7e375d9e9760",
+    "sprint_config": "8a81539f5e23209eace9a722b00e617bc178d5d7b5a4148059e345f046136bb1",
+    "sprint_container": "2490a8c1ba53d363bf1707b38dc72a1b1ceeb8e5b3cec0a06bd5d906f06a00ee",
+    "sprint_container_owner": "66fc9c2399736151005e59ae094d7ef2e852c9e2688ddb8ba88005ca73279ad1",
+    "sprint_modifier": "89d93588250bb1866d5d82512af0c06654c5ed0e9304d86c2bc45956ff2f2934",
+    "sprint_plugin": "385ad15e272334451d703b3b2d4ee790eff848d43319700f87b261444356f084",
+    "sprint_plugin_data": "be258b927e65be2111aa6be3f2bf97e3b42d7636076781c4c4b45b8743f6de4a",
+    "sprint_state": "6a543a45a60846cf6747c2f8b6357b78be509b10b6bc3fd9210c863121275f33",
+    "string_data": "5e7453e7b687d28b642a0f562b63dd72da304eb492a7dbd23451eeaad2f5dc2b",
+    "transform": "998cf973ddcf8cddcffb69a77d937b25a538341ea67001ffbf397476f156adb8",
+    "ui_camera": "db18918dd9a1c5dbae8ee0ec919cc585578314ac0af718eb77134caa8ceb9073",
+    "vsync": "4c4f7d86a17dab9637ff8623ae58f372c146848b6ff6e1d3544acb0092c54f10",
+    "world_coordinates": "e0386b7a6bf009fa7319b73a4e033bea76a97b2b97b048a285cd7b47c0ff1baa",
+    "world_map": "9728401b9ad1f008ef1162de6498d1d74f68d7b504e90909968f08480bdb66d4"
+  }
+}
