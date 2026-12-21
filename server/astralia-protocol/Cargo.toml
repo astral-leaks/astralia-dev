@@ -1,0 +1,21 @@
+[package]
+name = "astralia-protocol"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+astralia-combat = { path = "../astralia-combat" }
+astralia-core = { path = "../astralia-core" }
+bytes.workspace = true
+prost.workspace = true
+prost-types = "0.14"
+serde.workspace = true
+serde_json.workspace = true
+postcard.workspace = true
+xxhash-rust.workspace = true
+thiserror.workspace = true

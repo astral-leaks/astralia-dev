@@ -1,0 +1,306 @@
+
+ŠJ"h
+BeyondGuidEntry*
+beyond_start_time (RbeyondStartTime)
+beyond_timestamp (RbeyondTimestamp"À
+
+BeyondInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId$
+data (2.BeyondLongEntryRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"Ì
+BeyondLevelCodeInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId'
+data (2.BeyondLevelMapInfoRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"Ò
+BeyondLevelMapInfok
+beyond_level_map_value_map (2/.BeyondLevelMapInfo.BeyondLevelMapValueMapEntryRbeyondLevelMapValueMap*
+beyond_level_flag (RbeyondLevelFlagX
+classic_overdrive_type_info (2.ClassicOverdriveTypeInfoRclassicOverdriveTypeInfoI
+BeyondLevelMapValueMapEntry
+key (Rkey
+value (Rvalue:8"}
+BeyondLongEntryj
+#chat_beyond_tag_text_long_type_info (2.ChatBeyondTagTextLongTypeInfoRchatBeyondTagTextLongTypeInfo"Â
+BeyondRecord
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId$
+data (2.BeyondGuidEntryRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"…
+ChatBeyondTagTextLongTypeInfo
+level_id (RlevelId
+
+level_name (	R	levelNameO
+beyond_loading_dlc_entry (2.BeyondLoadingDlcEntryRbeyondLoadingDlcEntry
+count (Rcount
+	timestamp (R	timestamp!
+classic_name (	RclassicName(
+tag (2.BeyondTagTextLongTypeRtag
+end_time	 (RendTime
+title
+ (	Rtitle
+
+start_time (R	startTime?
+move_official_type (2.MoveOfficialTypeRmoveOfficialType
+	play_desc (	RplayDesc
+is_open (RisOpen
+	name_list (	RnameListK
+classic_overdrive_type (2.ClassicOverdriveTypeRclassicOverdriveType!
+classic_flag (RclassicFlag,
+classic_state_flag (RclassicStateFlag
+expire_time (R
+expireTime
+flag (Rflag!
+creator_guid (RcreatorGuid"Â
+ChipCodeInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId$
+data (2.LoadingDlcEntryRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"Œ	
+)ClassicOverdriveBeyondTagTextLongTypeInfo
+level_id (RlevelId
+
+level_name (	R	levelNameO
+beyond_loading_dlc_entry (2.BeyondLoadingDlcEntryRbeyondLoadingDlcEntry
+desc (	Rdesc*
+classic_name_list (	RclassicNameList!
+classic_name (	RclassicName(
+tag (2.BeyondTagTextLongTypeRtagX
+beyond_loading_dlc_entry_list	 (2.BeyondLoadingDlcEntryRbeyondLoadingDlcEntryListD
+
+video_info
+ (2%.ClassicOverdriveBeyondLoadingDlcInfoR	videoInfo,
+classic_title_list (	RclassicTitleList
+
+title_list (	R	titleList?
+move_official_type (2.MoveOfficialTypeRmoveOfficialType
+	desc_list (	RdescList*
+classic_desc_list (	RclassicDescList(
+classic_key_list (	RclassicKeyList
+	play_desc (	RplayDesc
+	name_list (	RnameListK
+classic_overdrive_type (2.ClassicOverdriveTypeRclassicOverdriveType!
+classic_flag (RclassicFlagN
+classic_overdrive_entry (2.ClassicOverdriveEntryRclassicOverdriveEntry.
+long_type_timestamp (RlongTypeTimestamp)
+
+early_type (2
+.EarlyTypeR	earlyType#
+classic_title (	RclassicTitle,
+classic_state_flag (RclassicStateFlag"ë
+CreatorProfilePictureIdInfo
+creator_uid (R
+creatorUid
+is_open (RisOpen!
+creator_name (	RcreatorNameL
+profile_picture_id_info (2.ProfilePictureIdInfoRprofilePictureIdInfo!
+creator_guid (RcreatorGuid"¡
+DlcInfo
+level_id (RlevelId
+name (	Rname#
+dlc_type (2.DlcTypeRdlcType
+
+request_id (	R	requestId#
+payload_bytes (RpayloadBytes"]
+HubBatchUGCMonthlyEntryB
+ugc_monthly_info_list (2.UGCMonthlyInfoRugcMonthlyInfoList"²
+LangChatInfo
+level_id (RlevelId
+name (	Rname
+lang (	Rlang
+
+request_id (	R	requestId#
+payload_bytes (RpayloadBytes
+	name_list (	RnameList"ž
+LangData
+level_id (BRlevelId
+lang (	Rlang#
+payload_bytes (RpayloadBytes
+
+request_id (	R	requestId
+	name_list (	RnameList"º
+
+LangDetail
+level_id (RlevelId
+	timestamp (R	timestamp
+lang (	Rlang#
+payload_bytes (RpayloadBytes
+
+request_id (	R	requestId
+	name_list (	RnameList"ö
+LevelHubBatchInfoV
+hub_batch_ugc_monthly_entry (2.HubBatchUGCMonthlyEntryRhubBatchUgcMonthlyEntry6
+level_hub_param (2.LevelHubParamRlevelHubParam6
+hub_batch_entry (2.HubBatchEntryRhubBatchEntryF
+level_hub_batch_entry (2.LevelHubBatchEntryRlevelHubBatchEntry$
+level_hub_flag (RlevelHubFlag
+is_empty (RisEmpty
+
+level_flag (R	levelFlag3
+level_hub_data (2.LevelHubDataRlevelHubData6
+level_hub_brief	 (2.LevelHubBriefRlevelHubBriefƒ
+,hub_batch_ugc_recommend_open_load_type_entry
+ (2&.HubBatchUGCRecommendOpenLoadTypeEntryR%hubBatchUgcRecommendOpenLoadTypeEntry"R
+LevelHubEntry
+	desc_list (	RdescList$
+level_hub_flag (RlevelHubFlag"¥
+LevelHubInfo
+level_id (RlevelId
+
+level_name (	R	levelNameO
+beyond_loading_dlc_entry (2.BeyondLoadingDlcEntryRbeyondLoadingDlcEntry
+count (Rcount
+	timestamp (R	timestamp!
+classic_name (	RclassicName(
+tag (2.BeyondTagTextLongTypeRtag
+flag (Rflag
+end_time	 (RendTime?
+move_official_type
+ (2.MoveOfficialTypeRmoveOfficialType6
+level_hub_entry (2.LevelHubEntryRlevelHubEntry.
+
+extra_info (2.LevelHubDetailR	extraInfo*
+classic_name_list (	RclassicNameList
+	play_desc (	RplayDesc
+is_open (RisOpen
+	desc_list (	RdescListK
+classic_overdrive_type (2.ClassicOverdriveTypeRclassicOverdriveType!
+classic_flag (RclassicFlag
+
+title_list (	R	titleListN
+classic_overdrive_entry (2.ClassicOverdriveEntryRclassicOverdriveEntry
+
+level_flag (R	levelFlag
+	name_list (	RnameList&
+level_name_list (	RlevelNameList
+
+start_time (R	startTime"
+level_hub_num (RlevelHubNum,
+classic_state_flag (RclassicStateFlag"Y
+	LevelInfo
+level_id (RlevelId
+flag (Rflag
+
+level_flag (R	levelFlag"Æ
+LevelPlatinumInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId#
+data (2.LoadingDlcInfoRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"‚
+LoadingDlcEntryo
+&ugc_level_beyond_loading_dlc_info_list (2.UGCLevelBeyondLoadingDlcInfoR ugcLevelBeyondLoadingDlcInfoList"ˆ
+LoadingDlcInfoX
+beyond_loading_dlc_entry_list (2.BeyondLoadingDlcEntryRbeyondLoadingDlcEntryList_
+!sub_loading_dlc_beyond_entry_list (2.LoadingDlcBeyondEntryRsubLoadingDlcBeyondEntryLista
+"main_loading_dlc_beyond_entry_list (2.LoadingDlcBeyondEntryRmainLoadingDlcBeyondEntryListX
+loading_dlc_beyond_entry_list (2.LoadingDlcBeyondEntryRloadingDlcBeyondEntryList"‚
+ProfilePictureIdInfo,
+profile_picture_id (RprofilePictureId#
+profile_title (	RprofileTitle
+name (	Rname.
+profile_picture_str (	RprofilePictureStr!
+profile_name (	RprofileName0
+profile_picture_flag (RprofilePictureFlag"Ë
+SearchRespInfo
+code (Rcode
+text (	Rtext+
+data (2.SearchRespLevelHubInfoRdata
+
+request_id (	R	requestId#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"Ñ
+SearchRespLevelHubInfo<
+level_hub_info_list (2.LevelHubInfoRlevelHubInfoList(
+search_config_id (RsearchConfigId
+
+level_flag (R	levelFlag
+creator_uid (R
+creatorUid
+is_open (RisOpen
+opt_flag (RoptFlag
+	mode_flag (RmodeFlag
+
+state_flag (R	stateFlag
+status_flag	 (R
+statusFlag"“
+UGCLevelBeyondLoadingDlcInfo
+level_id (RlevelId
+
+level_name (	R	levelNameO
+beyond_loading_dlc_entry (2.BeyondLoadingDlcEntryRbeyondLoadingDlcEntry#
+ugc_timestamp (RugcTimestamp$
+ugc_start_time (RugcStartTime
+
+level_flag (R	levelFlag"Ä
+UGCLevelCodeInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId"
+data (2.UGCLevelEntryRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"ñ
+UGCLevelIdInfo
+level_id (RlevelId)
+
+top10_info (2
+.Top10InfoR	top10Info
+0classic_overdrive_beyond_tag_text_long_type_info (2*.ClassicOverdriveBeyondTagTextLongTypeInfoR)classicOverdriveBeyondTagTextLongTypeInfo)
+
+level_info (2
+.LevelInfoR	levelInfoE
+reviews_rec_entry_list (2.ReviewsRecEntryRreviewsRecEntryList?
+comment_early_info (2.CommentEarlyInfoRcommentEarlyInfob
+creator_profile_picture_id_info	 (2.CreatorProfilePictureIdInfoRcreatorProfilePictureIdInfo)
+level_id_str_list
+ (	RlevelIdStrListE
+level_share_entry_list (2.LevelShareEntryRlevelShareEntryList"Æ
+UGCLevelShareInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId#
+data (2.UGCLevelIdInfoRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey"Ù
+UGCMonthlyInfoI
+
+level_info (2*.ClassicOverdriveBeyondTagTextLongTypeInfoR	levelInfo
+count (Rcount
+	timestamp (R	timestamp
+flag (Rflag
+is_open (RisOpen
+	desc_list (	RdescList"Ì
+UGCRecommendCodeInfo
+code (Rcode
+text (	Rtext
+
+request_id (	R	requestId&
+data (2.LevelHubBatchInfoRdata#
+payload_bytes (RpayloadBytes 
+text_map_key (	R
+textMapKey

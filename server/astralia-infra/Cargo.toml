@@ -1,0 +1,43 @@
+[package]
+autotests = false
+name = "astralia-infra"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "astralia-keygen"
+path = "src/auth/keygen.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+astralia-core = { path = "../astralia-core" }
+argon2 = { version = "=0.6.0", features = ["zeroize"] }
+axum = { version = "0.8", default-features = false, features = ["json", "query", "http1", "tokio"] }
+base64.workspace = true
+bytes.workspace = true
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "service"] }
+kcp.workspace = true
+openssl.workspace = true
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-openssl = "0.6.5"
+xxhash-rust.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+rusqlite.workspace = true
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+rusqlite = { workspace = true, features = ["bundled"] }
+
+[features]
+vendored-crypto = ["openssl/vendored"]
+protected-distribution = ["vendored-crypto", "astralia-core/protected-distribution", "rusqlite/bundled-sqlcipher-vendored-openssl"]

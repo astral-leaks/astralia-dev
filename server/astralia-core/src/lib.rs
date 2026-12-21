@@ -2330,7 +2330,6 @@ pub mod domain {
             (key & Self::EQUIPMENT_BIT != 0).then_some(key & !Self::EQUIPMENT_BIT)
         }
     }
-    pub const CHAT_BOT_UID: u32 = 99;
     pub const CHAT_BOT_NAME: &str = "";
     pub const CHAT_BOT_SIGNATURE: &str = "";
     #[derive(Debug, Clone, Copy, PartialEq)]
@@ -2659,6 +2658,7 @@ pub mod domain {
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+    #[derive(serde::Deserialize)]
     pub enum CombatElement {
         Physical,
         Pyro,
@@ -2671,6 +2671,7 @@ pub mod domain {
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[derive(serde::Deserialize)]
     pub enum CombatAttackClass {
         Normal,
         Charged,
@@ -2731,6 +2732,7 @@ pub mod domain {
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    #[derive(serde::Deserialize)]
     pub enum CombatDirectReaction {
         LunarCharged,
         LunarBloom,
