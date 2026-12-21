@@ -165,7 +165,7 @@ pub mod profile {
 
 #[path = "."]
 pub mod command {
-    use crate::domain::TravelerElement;
+    use crate::domain::ProtagonistElement;
     pub fn added_npc_ids() -> &'static [u32] {
         &crate::profile::current().npcs
     }
@@ -298,12 +298,6 @@ pub mod command {
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub enum Parsed {
         Quest(QuestAction),
-        Metatron {
-            attack_value: u32,
-        },
-        MetatronStart {
-            phase: u8,
-        },
         StaminaFull,
         StaminaConsumption(bool),
         NpcClear,
@@ -312,7 +306,7 @@ pub mod command {
         Npc {
             index: usize,
         },
-        SetMonsterElement(Option<TravelerElement>),
+        SetMonsterElement(Option<ProtagonistElement>),
         Spam,
         ScreenPreset(u8),
         Artifact {
@@ -639,13 +633,13 @@ pub mod command {
         {
             words.next();
             let element = match words.next().unwrap_or("").to_ascii_lowercase().as_str() {
-                "hydro" | "water" => Some(TravelerElement::Water),
-                "pyro" | "fire" => Some(TravelerElement::Fire),
-                "cryo" | "ice" => Some(TravelerElement::Ice),
-                "electro" | "electric" => Some(TravelerElement::Electric),
-                "dendro" | "grass" => Some(TravelerElement::Grass),
-                "anemo" | "wind" => Some(TravelerElement::Wind),
-                "geo" | "rock" => Some(TravelerElement::Rock),
+                "hydro" | "water" => Some(ProtagonistElement::Water),
+                "pyro" | "fire" => Some(ProtagonistElement::Fire),
+                "cryo" | "ice" => Some(ProtagonistElement::Ice),
+                "electro" | "electric" => Some(ProtagonistElement::Electric),
+                "dendro" | "grass" => Some(ProtagonistElement::Grass),
+                "anemo" | "wind" => Some(ProtagonistElement::Wind),
+                "geo" | "rock" => Some(ProtagonistElement::Rock),
                 "cl" => None,
                 _ => {
                     return Err(HELP);
@@ -1201,32 +1195,6 @@ pub mod command {
                 }
                 _ => Err(HELP),
             };
-        }
-        if verb.eq_ignore_ascii_case("metatron") {
-            let argument = words.next().ok_or(HELP)?;
-            if argument.eq_ignore_ascii_case("start") {
-                let phase = match words.next() {
-                    None => 3,
-                    Some(value) => value
-                        .parse::<u8>()
-                        .ok()
-                        .filter(|&phase| phase == 3)
-                        .ok_or(HELP)?,
-                };
-                if words.next().is_some() {
-                    return Err(HELP);
-                }
-                return Ok(Parsed::MetatronStart { phase });
-            }
-            let attack_value = argument
-                .parse::<u32>()
-                .ok()
-                .filter(|value| (1..=10_000_000).contains(value))
-                .ok_or(HELP)?;
-            if words.next().is_some() {
-                return Err(HELP);
-            }
-            return Ok(Parsed::Metatron { attack_value });
         }
         if !verb.eq_ignore_ascii_case("spawn") {
             return Err(HELP);
@@ -2301,27 +2269,27 @@ pub mod domain {
         include!("../../../test/server/astralia-core/unit/domain/aq.rs");
     }
 
-    mod metatron {
+    mod arena_positions {
         use crate::Vec3;
 
-        pub fn metatron_rip_space_arrival() -> Vec3 {
+        pub fn arena_rift_arrival() -> Vec3 {
             let [x, y, z] = crate::profile::current().arena.rip;
             Vec3 { x, y, z }
         }
-        pub fn metatron_space_stage_arrival() -> Vec3 {
+        pub fn arena_stage_arrival() -> Vec3 {
             let [x, y, z] = crate::profile::current().arena.stage;
             Vec3 { x, y, z }
         }
-        pub fn metatron_space_center() -> Vec3 {
+        pub fn arena_stage_center() -> Vec3 {
             let arena = &crate::profile::current().arena;
             let [x, _, z] = arena.camera;
             let y = arena.stage[1];
             Vec3 { x, y, z }
         }
-        pub const METATRON_TRIAL_TRANSFER_POINT: u32 = u32::MAX - 2;
+        pub const ARENA_TRIAL_TRANSFER_POINT: u32 = u32::MAX - 2;
     }
 
-    pub use metatron::*;
+    pub use arena_positions::*;
     pub const MAX_WORLD_ENEMIES: usize = 300;
     pub const FIRST_FIXED_PLACEMENT_INSTANCE: u32 = 0x00C0_0000;
     pub const FIRST_FIELD_DROP_INSTANCE: u32 = 0x00B0_0000;
@@ -2335,7 +2303,7 @@ pub mod domain {
     pub const MAX_OPENED_FIELD_CHESTS: usize = 65536;
     pub const MAX_WORLD_GADGETS: usize = 32;
     pub const MAX_WORLD_ORE_DROPS: usize = 256;
-    pub const STYGIAN_BATTLE_SECONDS: u32 = 120;
+    pub const TIMED_CHALLENGE_BATTLE_SECONDS: u32 = 120;
     pub const MAX_GRANTED_WEAPONS: usize = 800;
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub struct EquippedItem {
@@ -2749,7 +2717,7 @@ pub mod domain {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum CombatCoreReaction {
         Bloom,
-        BountifulBloom,
+        EnhancedBloom,
         Burgeon,
     }
 
@@ -2791,7 +2759,7 @@ pub mod domain {
             action: Option<CombatAttackClass>,
             damage: CombatAttackClass,
         },
-        TriKarma,
+        LinkedMarkHit,
         ScopedReaction {
             reaction: CombatTransformativeReaction,
             emitter: u32,
@@ -2886,7 +2854,7 @@ pub mod domain {
         pub position: Vec3,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum StygianOperation {
+    pub enum TimedChallengeOperation {
         RecordResult,
         SaveTeams,
         SelectRound,
@@ -2903,7 +2871,7 @@ pub mod domain {
         Leave,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum StygianPhase {
+    pub enum TimedChallengePhase {
         Prepared,
         Loading,
         Countdown,
@@ -2911,7 +2879,7 @@ pub mod domain {
         Finished,
     }
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub struct StygianState {
+    pub struct TimedChallengeState {
         pub record_improved: bool,
         pub previous_best: Option<u32>,
         pub difficulty: u32,
@@ -2921,7 +2889,7 @@ pub mod domain {
         pub best_times: [[u32; 3]; 6],
         pub active: bool,
     }
-    impl Default for StygianState {
+    impl Default for TimedChallengeState {
         fn default() -> Self {
             Self {
                 record_improved: false,
@@ -2949,13 +2917,13 @@ pub mod domain {
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum LunarTeamCounter {
-        MoonsignLevel,
-        VerdantDew,
-        MoondriftTriggers,
+        TeamBonusLevel,
+        StoredCharges,
+        ReactionTriggers,
     }
 
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum TravelerElement {
+    pub enum ProtagonistElement {
         Wind,
         Rock,
         Electric,
@@ -2974,7 +2942,7 @@ pub mod domain {
         ProfileFrame,
         NameCard,
     }
-    impl TravelerElement {
+    impl ProtagonistElement {
         pub fn from_resource_key(key: &str) -> Option<Self> {
             [
                 Self::Wind,
@@ -3064,13 +3032,13 @@ pub mod domain {
         pub opened_field_chests: std::sync::Arc<[u64]>,
         pub artifact_edits: std::sync::Arc<[ArtifactEdit]>,
         pub aq: aq::AqState,
-        pub graeae_equipped: bool,
+        pub glasses_equipped: bool,
         pub gacha_state: [u32; 4],
         pub owned_avatars: std::sync::Arc<[u32]>,
         pub material_avatar_grants: std::sync::Arc<[(u32, u32)]>,
         pub ore_materials: [u32; 5],
         pub materials: std::sync::Arc<[(u32, u32)]>,
-        pub mitya_ornament: u32,
+        pub selected_ornament: u32,
         pub shop_purchases: std::sync::Arc<[(u32, u32)]>,
         pub weapons: std::sync::Arc<[WeaponInstance]>,
         pub all_artifacts_max: bool,
@@ -3091,7 +3059,7 @@ pub mod domain {
         pub team_constellation: [u8; 4],
         pub energy_full: bool,
         pub skill_cooldown: bool,
-        pub traveler_element: Option<TravelerElement>,
+        pub protagonist_element: Option<ProtagonistElement>,
         pub costume_id: u32,
         pub flycloak_id: u32,
         pub trace_id: u32,
@@ -3103,9 +3071,9 @@ pub mod domain {
         pub avatar_flycloaks: std::sync::Arc<[(u64, u32)]>,
         pub avatar_traces: std::sync::Arc<[(u64, u32)]>,
         pub avatar_weapon_skins: std::sync::Arc<[(u64, u32)]>,
-        pub stygian_completed: [u32; 2],
-        pub stygian_best_times: [[u32; 3]; 6],
-        pub stygian_teams: [[u32; 4]; 3],
+        pub timed_challenge_completed: [u32; 2],
+        pub timed_challenge_best_times: [[u32; 3]; 6],
+        pub timed_challenge_teams: [[u32; 4]; 3],
         pub status_overrides: std::sync::Arc<[(u32, u32, u32)]>,
     }
 
@@ -3131,13 +3099,13 @@ pub mod domain {
                 field_drops: Default::default(),
                 artifact_edits: std::sync::Arc::from([]),
                 aq: Default::default(),
-                graeae_equipped: false,
+                glasses_equipped: false,
                 gacha_state: [0; 4],
                 owned_avatars: std::sync::Arc::from([]),
                 material_avatar_grants: std::sync::Arc::from([]),
                 ore_materials: [0; 5],
                 materials: std::sync::Arc::from([]),
-                mitya_ornament: crate::profile::current().ornament.normal,
+                selected_ornament: crate::profile::current().ornament.normal,
                 shop_purchases: std::sync::Arc::from([]),
                 weapons: std::sync::Arc::from([]),
                 all_artifacts_max: false,
@@ -3158,7 +3126,7 @@ pub mod domain {
                 team_constellation: [255; 4],
                 energy_full: false,
                 skill_cooldown: false,
-                traveler_element: None,
+                protagonist_element: None,
                 costume_id: 0,
                 flycloak_id: 0,
                 trace_id: 0,
@@ -3170,9 +3138,9 @@ pub mod domain {
                 avatar_flycloaks: std::sync::Arc::from([]),
                 avatar_traces: std::sync::Arc::from([]),
                 avatar_weapon_skins: std::sync::Arc::from([]),
-                stygian_completed: [0; 2],
-                stygian_best_times: [[0; 3]; 6],
-                stygian_teams: [[0; 4]; 3],
+                timed_challenge_completed: [0; 2],
+                timed_challenge_best_times: [[0; 3]; 6],
+                timed_challenge_teams: [[0; 4]; 3],
                 status_overrides: std::sync::Arc::from([]),
             }
         }
@@ -3273,7 +3241,7 @@ pub mod domain {
                 && self.gacha_state[2] <= 3
                 && crate::profile::current()
                     .ornament
-                    .contains(self.mitya_ornament)
+                    .contains(self.selected_ornament)
                 && [
                     &self.avatar_costumes,
                     &self.avatar_flycloaks,
@@ -3482,14 +3450,14 @@ pub mod domain {
         ClientGadgetDestroy {
             entity: u32,
         },
-        MityaModifier {
+        MiningModifier {
             entity: u32,
             ability: u32,
             modifier: u32,
             local: i32,
             action: i32,
         },
-        MityaFollowMode {
+        MiningFollowMode {
             entity: u32,
             mode: f32,
         },
@@ -3533,9 +3501,9 @@ pub mod domain {
             scene: u32,
             point: u32,
         },
-        ResonateTraveler {
+        ResonateProtagonist {
             scene: u32,
-            element: TravelerElement,
+            element: ProtagonistElement,
         },
         StatueInteract {
             entity: u32,
@@ -3553,9 +3521,6 @@ pub mod domain {
             entity: u32,
             axis: u8,
             value: f32,
-        },
-        MityaVoxelMode {
-            active: bool,
         },
         OreDurability {
             entity: u32,
@@ -3669,7 +3634,7 @@ pub mod domain {
             ability: u32,
             local: u32,
         },
-        MetatronSpaceExit,
+        ArenaSpaceExit,
         MonsterClientGadget {
             owner: u32,
             entity: u32,
@@ -3892,13 +3857,13 @@ pub mod domain {
         PassViewed {
             schedule: u32,
         },
-        Stygian {
-            operation: StygianOperation,
+        TimedChallenge {
+            operation: TimedChallengeOperation,
             difficulty: u32,
             round: u32,
             teams: [[u32; 4]; 3],
         },
-        StygianAssetReady {
+        TimedChallengeAssetReady {
             entities: Vec<u32>,
         },
         EventInfoRequest {
@@ -3915,7 +3880,7 @@ pub mod domain {
             entity_id: u32,
             talk_id: u32,
         },
-        GallantPathLegends {
+        RegionalLegends {
             ids: Vec<u32>,
         },
         ShopPurchase {
@@ -4057,7 +4022,7 @@ pub mod domain {
         StaminaChanged {
             current: u32,
         },
-        GallantPathLegends {
+        RegionalLegends {
             ids: Vec<u32>,
         },
         CosmeticCatalogRequested {
@@ -4069,21 +4034,8 @@ pub mod domain {
             id: u32,
             retcode: i32,
         },
-        MityaFollowManagerStop {
+        MiningCoreStopped {
             entity: u32,
-            ability: u32,
-            modifier: u32,
-            local: i32,
-        },
-        MityaMiningScalar {
-            entity: u32,
-        },
-        MityaCoreStopped {
-            entity: u32,
-        },
-        MityaMiningMode {
-            entity: u32,
-            active: bool,
         },
         OreDestroyed {
             entity: u32,
@@ -4136,7 +4088,7 @@ pub mod domain {
             skill: u32,
             accepted: bool,
         },
-        MityaSkillWindow {
+        MiningSkillWindow {
             entity: u32,
             ability: u32,
             mode: u8,
@@ -4186,7 +4138,7 @@ pub mod domain {
             maximum: f32,
         },
         ElementalEnergyFilled,
-        TravelerElementChanged,
+        ProtagonistElementChanged,
         ProfileNameCardChanged {
             id: u32,
         },
@@ -4271,7 +4223,7 @@ pub mod domain {
         },
         MonsterElementLock {
             entity: u32,
-            element: Option<TravelerElement>,
+            element: Option<ProtagonistElement>,
         },
         QuestPartyEnergy {
             amount: f32,
@@ -4304,16 +4256,16 @@ pub mod domain {
         MonsterGadgetRemoved {
             entity: u32,
         },
-        MetatronGadgetRetired {
+        ArenaGadgetRetired {
             wire: u32,
         },
-        MetatronGadgetHealth {
+        ArenaGadgetHealth {
             entity: u32,
             current: f32,
             stats: [f32; 3],
             previous: f32,
         },
-        MetatronFlowerStage {
+        ArenaFlowerStage {
             entity: u32,
             stage: u8,
         },
@@ -4325,18 +4277,18 @@ pub mod domain {
             entity: u32,
             name: &'static str,
         },
-        MetatronStageTeleport {
+        ArenaStageTeleport {
             entity: u32,
             transmit: u8,
             destination: TransferPoint,
         },
-        MetatronTrialBossPosition {
+        ArenaTrialBossPosition {
             entity: u32,
             stage: u8,
             position: Vec3,
             rotation: Vec3,
         },
-        MetatronSpaceStageReady {
+        ArenaSpaceStageReady {
             entity: u32,
         },
         ScreenPresetRequested {
@@ -4449,27 +4401,27 @@ pub mod domain {
         PassViewed {
             schedule: u32,
         },
-        Stygian {
-            operation: StygianOperation,
-            state: StygianState,
+        TimedChallenge {
+            operation: TimedChallengeOperation,
+            state: TimedChallengeState,
             retcode: i32,
             transfer: bool,
         },
-        StygianPhase {
-            state: StygianState,
-            phase: StygianPhase,
+        TimedChallengePhase {
+            state: TimedChallengeState,
+            phase: TimedChallengePhase,
             remaining_ms: u32,
             elapsed_seconds: u32,
             success: bool,
         },
-        StygianPreload {
+        TimedChallengePreload {
             monster: SpawnedMonster,
         },
         EventInfoRequested {
             schedules: Vec<u32>,
         },
-        StygianHud {
-            phase: StygianPhase,
+        TimedChallengeHud {
+            phase: TimedChallengePhase,
             battle_start: Option<std::time::Instant>,
             monster_entity: u32,
             monster_id: u32,
@@ -5001,7 +4953,6 @@ pub mod session {
                 | Command::OreKill { .. }
                 | Command::VoxelExcavated { .. }
                 | Command::VoxelPosition { .. }
-                | Command::MityaVoxelMode { .. }
                 | Command::OreShieldRemoved { .. }
                 | Command::OrePickup { .. }
                 | Command::GatherPlacement { .. }
@@ -5014,14 +4965,14 @@ pub mod session {
                 | Command::PlacementElementalGadgetLua { .. }
                 | Command::StatueInteract { .. }
                 | Command::StatueSignal { .. }
-                | Command::ResonateTraveler { .. }
+                | Command::ResonateProtagonist { .. }
                 | Command::RecoverAtStatue { .. }
                 | Command::OreDurability { .. }
                 | Command::ClientGadgetCreate { .. }
                 | Command::ClientGadgetDestroy { .. }
-                | Command::MityaModifier { .. }
-                | Command::MityaFollowMode { .. }
-                | Command::Stygian { .. }
+                | Command::MiningModifier { .. }
+                | Command::MiningFollowMode { .. }
+                | Command::TimedChallenge { .. }
                 | Command::SelectAvatar { .. }
                 | Command::SkillUsed { .. }
                 | Command::AvatarBurstStartup { .. }
@@ -5053,7 +5004,7 @@ pub mod session {
                 | Command::OrnamentQuery { .. }
                 | Command::ShopPurchase { .. }
                 | Command::NpcTalk { .. }
-                | Command::GallantPathLegends { .. }
+                | Command::RegionalLegends { .. }
                 | Command::TpsTargetHit { .. }
                 | Command::TpsTrainingControl { .. }
                 | Command::TpsAmmunitionUsed
@@ -5076,7 +5027,7 @@ pub mod session {
                 | Command::MonsterGlobal { .. }
                 | Command::MonsterShieldBroken { .. }
                 | Command::MonsterServerAction { .. }
-                | Command::MetatronSpaceExit
+                | Command::ArenaSpaceExit
                 | Command::MonsterCreateGadget { .. }
                 | Command::MonsterSummon { .. }
                 | Command::MonsterClientGadget { .. }
@@ -5101,7 +5052,7 @@ pub mod session {
                 {
                     return Ok(());
                 }
-                Command::StygianAssetReady { .. }
+                Command::TimedChallengeAssetReady { .. }
                 | Command::BootstrapEmpty
                 | Command::FeatureStateRequest { .. }
                 | Command::MapStateRequest { .. }
