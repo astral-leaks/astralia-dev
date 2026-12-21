@@ -1,0 +1,3071 @@
+{
+  "canonical_build": "CNCBWin7.2.54",
+  "messages": {
+    "AbilityActionCallPlayerSnezhnayaTrain": {
+      "fields": {
+        "6": [
+          "curve_info",
+          "curve_follow_info",
+          "message"
+        ]
+      }
+    },
+    "AbilityMixinVoxelRockExcavation": {
+      "fields": {
+        "4": [
+          "max_progress",
+          "total_num",
+          "uint32"
+        ]
+      }
+    },
+    "AcceptCityReputationRequestReq": {
+      "command": 24882,
+      "name": "ReputationRefreshCityIdReq"
+    },
+    "AchievementAddedItemRsp": {
+      "command": 1005,
+      "fields": {
+        "8": [
+          "achievement_id_list",
+          "id_list",
+          "uint32"
+        ]
+      },
+      "name": "TakeAchievementGoalRewardRsp"
+    },
+    "AchievementAddedRsp": {
+      "command": 3685,
+      "fields": {
+        "11": [
+          "achievement_id_list",
+          "id_list",
+          "uint32"
+        ]
+      },
+      "name": "TakeAchievementRewardRsp"
+    },
+    "ActivityClientPlayEnterDungeonReq": {
+      "command": 1424,
+      "fields": {
+        "10": [
+          "activity_client_play_enter_dungeon_info",
+          "enter_info",
+          "message"
+        ]
+      }
+    },
+    "ActivityClientPlayEnterDungeonRsp": {
+      "command": 7341,
+      "fields": {
+        "1": [
+          "activity_client_play_enter_dungeon_info",
+          "enter_info",
+          "message"
+        ]
+      }
+    },
+    "ActivityClientPlayStartRsp": {
+      "command": 2441,
+      "fields": {
+        "3": [
+          "activity_play_str",
+          "client_play_transaction",
+          "string"
+        ]
+      }
+    },
+    "AddedItemReq": {
+      "command": 177,
+      "fields": {
+        "13": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "TakeTribalReputationExploreRewardReq"
+    },
+    "AdventurerStatuePickDriftBottleReq": {
+      "command": 3387,
+      "fields": {
+        "10": [
+          "drift_bottle_info",
+          "drift_bottle_card_detail",
+          "message"
+        ]
+      }
+    },
+    "AdventurerStatuePickDriftBottleRsp": {
+      "command": 24486,
+      "fields": {
+        "8": [
+          "drift_bottle_info",
+          "drift_bottle_card_detail",
+          "message"
+        ]
+      }
+    },
+    "AgreeRsp": {
+      "command": 6425,
+      "fields": {
+        "7": [
+          "schedule_id",
+          "music_basic_id",
+          "uint32"
+        ]
+      }
+    },
+    "AkaFesDetailInfo": {
+      "fields": {
+        "3": [
+          "fes_detail_fes_rhythm_entry",
+          "aka_fes_entry",
+          "message"
+        ]
+      }
+    },
+    "AllMarkPointNotify": {
+      "command": 26632,
+      "name": "MarkMapDeleteReq"
+    },
+    "AnecdoteMakeWishReq": {
+      "command": 8021,
+      "name": "WishDetailsReq"
+    },
+    "AnniversaryDetailInfo": {
+      "fields": {
+        "11": [
+          "material_info_list",
+          "anniversary_level_vote_list",
+          "message"
+        ],
+        "12": [
+          "anniversary_flag",
+          "is_announcement_reward_taken",
+          "bool"
+        ]
+      }
+    },
+    "AquariumDivingEnterInfo": {
+      "fields": {
+        "8": [
+          "aquarium_diving_flag",
+          "is_start_in_danger_phase",
+          "bool"
+        ]
+      }
+    },
+    "AquariumEntry": {
+      "name": "AquariumDivingTaskProgress"
+    },
+    "AquariumFishingEnterInfo": {
+      "fields": {
+        "6": [
+          "aquarium_fishing_id",
+          "fishing_avatar_id",
+          "uint32"
+        ]
+      }
+    },
+    "AquariumSellSettleInfo": {
+      "fields": {
+        "1": [
+          "is_open",
+          "aquarium_flag",
+          "bool"
+        ]
+      }
+    },
+    "ArenaChallengeMonsterLevel": {
+      "fields": {
+        "2": [
+          "challenge_type",
+          "difficult",
+          "uint32"
+        ]
+      }
+    },
+    "ArenaChallengeV5Info": {
+      "fields": {
+        "13": [
+          "challenge_type",
+          "difficult",
+          "uint32"
+        ]
+      }
+    },
+    "ArenaChallengeV5Level": {
+      "fields": {
+        "11": [
+          "challenge_type",
+          "difficult",
+          "uint32"
+        ]
+      }
+    },
+    "AsyncGadgetDestroyReq": {
+      "command": 21215,
+      "fields": {
+        "2": [
+          "gadget_guid_list",
+          "lan_v6_card_guid_list",
+          "fixed64"
+        ]
+      }
+    },
+    "AsyncGadgetDestroyRsp": {
+      "command": 29952,
+      "fields": {
+        "15": [
+          "gadget_guid_list",
+          "lan_v6_card_guid_list",
+          "fixed64"
+        ]
+      }
+    },
+    "AutoChessEquipReq": {
+      "command": 6613,
+      "name": "AutoChessBindReq"
+    },
+    "AutoTimeStopLevelInfo": {
+      "fields": {
+        "5": [
+          "potion_entry_list",
+          "activity_dungeon_avatar_list",
+          "message"
+        ]
+      }
+    },
+    "AvatarIdInfo": {
+      "name": "RoleCombatShowAvatarInfo"
+    },
+    "AvatarInfoReq": {
+      "command": 23755,
+      "name": "AvatarBriefReq"
+    },
+    "BattlePassProduct": {
+      "fields": {
+        "10": [
+          "pass_product_str",
+          "upgrade_product_id",
+          "string"
+        ],
+        "11": [
+          "battle_name",
+          "extra_discount_product_id",
+          "string"
+        ],
+        "2": [
+          "battle_desc",
+          "extra_product_id",
+          "string"
+        ],
+        "4": [
+          "name",
+          "normal_product_id",
+          "string"
+        ],
+        "7": [
+          "battle_title",
+          "normal_discount_product_id",
+          "string"
+        ]
+      }
+    },
+    "BattlePassPurchaseReq": {
+      "command": 20617,
+      "name": "BeyondBattlePassProductPayReq"
+    },
+    "BattlePassRewardPlanOption": {
+      "fields": {
+        "15": [
+          "plan_option_flag",
+          "is_plan_locked",
+          "bool"
+        ]
+      }
+    },
+    "BeyondActivityInfo": {
+      "fields": {
+        "7": [
+          "activity_guid_list",
+          "activity_live_id_list",
+          "uint64"
+        ]
+      }
+    },
+    "BeyondActivityInfoUpdateNotify": {
+      "command": 36724,
+      "fields": {
+        "4": [
+          "config_id",
+          "taken_reward_count",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondActivityTakeWatcherRewardBatchReq": {
+      "command": 34337,
+      "name": "ActivityTakeBatchWatcherRewardAltReq"
+    },
+    "BeyondActivityTakeWatcherRewardBatchRsp": {
+      "command": 33195,
+      "name": "ActivityTakeBatchWatcherRewardAltRsp"
+    },
+    "BeyondBattlePassProduct": {
+      "fields": {
+        "11": [
+          "beyond_name",
+          "advanced_product_id",
+          "string"
+        ],
+        "13": [
+          "name",
+          "normal_product_id",
+          "string"
+        ],
+        "9": [
+          "pass_product_str",
+          "upgrade_product_id",
+          "string"
+        ]
+      }
+    },
+    "BeyondCostumeData": {
+      "fields": {
+        "8": [
+          "costume_id",
+          "obtain_time",
+          "uint32"
+        ]
+      },
+      "name": "BydCostumeEntry"
+    },
+    "BeyondCostumePieceAdjustment": {
+      "fields": {
+        "1": [
+          "beyond_config_id",
+          "adjust_key",
+          "uint32"
+        ],
+        "2": [
+          "beyond_entry_id",
+          "adjust_value",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondCostumeSetInfo": {
+      "fields": {
+        "1": [
+          "style_index",
+          "data_index",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondCostumeSetSaveReq": {
+      "command": 895,
+      "fields": {
+        "1": [
+          "costume_save_id",
+          "costume_config_id",
+          "uint32"
+        ],
+        "3": [
+          "beyond_costume_id",
+          "costume_entry_id",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondCostumeSetSaveRsp": {
+      "command": 2091,
+      "fields": {
+        "14": [
+          "beyond_costume_id",
+          "costume_id",
+          "uint32"
+        ],
+        "7": [
+          "costume_save_id",
+          "costume_config_id",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondCreateHallReq": {
+      "command": 8029,
+      "fields": {
+        "8": [
+          "hall_desc",
+          "create_hall_description",
+          "string"
+        ]
+      }
+    },
+    "BeyondDoGachaReq": {
+      "command": 24070,
+      "fields": {
+        "4": [
+          "gacha_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondDoGachaRsp": {
+      "command": 23635,
+      "fields": {
+        "3": [
+          "gacha_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaCostItemIdInfo": {
+      "fields": {
+        "4": [
+          "beyond_gacha_id",
+          "beyond_item_parent_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaGiftParam": {
+      "fields": {
+        "6": [
+          "gacha_gift_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaGiftReq": {
+      "command": 6450,
+      "fields": {
+        "14": [
+          "gacha_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaGiftRsp": {
+      "command": 21017,
+      "fields": {
+        "1": [
+          "gacha_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaGiftUpdatedInfo": {
+      "fields": {
+        "12": [
+          "gacha_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaInfo": {
+      "fields": {
+        "9": [
+          "beyond_gacha_wish_item_id_info",
+          "wish_item_id_info",
+          "message"
+        ]
+      }
+    },
+    "BeyondGachaItem": {
+      "fields": {
+        "3": [
+          "beyond_gacha_flag",
+          "is_beyond_gacha_item_new",
+          "bool"
+        ]
+      }
+    },
+    "BeyondGachaTransferItem": {
+      "fields": {
+        "4": [
+          "beyond_gacha_flag",
+          "is_beyond_gacha_item_new",
+          "bool"
+        ]
+      }
+    },
+    "BeyondGachaUpInfo": {
+      "fields": {
+        "1": [
+          "beyond_gacha_id",
+          "beyond_item_parent_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaWishReq": {
+      "command": 850,
+      "fields": {
+        "11": [
+          "wish_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondGachaWishRsp": {
+      "command": 4048,
+      "fields": {
+        "12": [
+          "beyond_gacha_wish_item_id_info",
+          "item_id_info",
+          "message"
+        ],
+        "5": [
+          "gacha_wish_id",
+          "beyond_gacha_type",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondInitialActiveInfoChangeReq": {
+      "command": 8329,
+      "name": "BeyondTakeInitialActiveWatcherRewardReq"
+    },
+    "BeyondInitialActiveInfoChangeRsp": {
+      "command": 22855,
+      "name": "BeyondTakeInitialActiveWatcherRewardRsp"
+    },
+    "BeyondLevelChipChangeRsp": {
+      "command": 7811,
+      "fields": {
+        "5": [
+          "level_chip_entry_list",
+          "monthly_detail_list",
+          "message"
+        ]
+      }
+    },
+    "BeyondMemberValueTypeEntry": {
+      "fields": {
+        "2": [
+          "beyond_frogprint_current_phase_official_type_entry",
+          "current_type_entry",
+          "message"
+        ]
+      }
+    },
+    "BeyondOwnedCostume": {
+      "fields": {
+        "8": [
+          "owned_costume_id",
+          "obtain_time",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondPhotoStartReq": {
+      "command": 537,
+      "fields": {
+        "6": [
+          "beyond_config_id",
+          "sacrifice_reward_index",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondPhotoStartRsp": {
+      "command": 7882,
+      "fields": {
+        "3": [
+          "beyond_config_id",
+          "sacrifice_reward_index",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondProfilePicture": {
+      "fields": {
+        "3": [
+          "profile_picture_str",
+          "normal_profile_picture_url",
+          "string"
+        ],
+        "4": [
+          "profile_name",
+          "small_profile_picture_url",
+          "string"
+        ]
+      }
+    },
+    "BeyondProfilePictureSlotInfo": {
+      "fields": {
+        "2": [
+          "profile_picture_str",
+          "normal_profile_picture_url",
+          "string"
+        ],
+        "3": [
+          "picture_slot_str",
+          "small_profile_picture_url",
+          "string"
+        ]
+      }
+    },
+    "BeyondRoomInvitation": {
+      "fields": {
+        "13": [
+          "schedule_id",
+          "music_basic_id",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondRoomRecruitment": {
+      "fields": {
+        "1": [
+          "schedule_id",
+          "music_basic_id",
+          "uint32"
+        ]
+      }
+    },
+    "BeyondSeasonNotify": {
+      "command": 1350,
+      "fields": {
+        "12": [
+          "beyond_season_phase",
+          "season_phase",
+          "enum"
+        ]
+      }
+    },
+    "BeyondStateRsp": {
+      "command": 8222,
+      "name": "BeyondNoticeRsp"
+    },
+    "BeyondTeamInvitation": {
+      "fields": {
+        "6": [
+          "schedule_id",
+          "music_basic_id",
+          "uint32"
+        ]
+      }
+    },
+    "BlessingAcceptGivePicReq": {
+      "command": 28744,
+      "name": "GetReliquaryWearCustomDataReq"
+    },
+    "BomberEmptySignalReq": {
+      "command": 7417,
+      "name": "FixMathReq"
+    },
+    "BydCostumeAvatarSetInitializedNotify": {
+      "command": 25292,
+      "fields": {
+        "8": [
+          "beyond_costume_set_info",
+          "costume_set_detail",
+          "message"
+        ]
+      }
+    },
+    "BydCostumeInfo": {
+      "fields": {
+        "8": [
+          "costume_id",
+          "obtain_time",
+          "uint32"
+        ]
+      }
+    },
+    "BydCostumeInfoInitializedNotify": {
+      "command": 29245,
+      "fields": {
+        "4": [
+          "beyond_costume_data_list",
+          "byd_costume_entry_list",
+          "message"
+        ]
+      }
+    },
+    "BydCostumeMarkInfoUpdateReq": {
+      "command": 21422,
+      "fields": {
+        "14": [
+          "expire_time_id",
+          "byd_entry_id",
+          "uint32"
+        ]
+      }
+    },
+    "BydCostumeMarkInfoUpdateRsp": {
+      "command": 29672,
+      "fields": {
+        "15": [
+          "expire_time_id",
+          "byd_entry_id",
+          "uint32"
+        ]
+      }
+    },
+    "CancelCityReputationRequestReq": {
+      "command": 289,
+      "name": "TakeCityReputationTotalLevelRewardReq"
+    },
+    "CancelCityReputationRequestRsp": {
+      "command": 6683,
+      "name": "TakeCityReputationTotalLevelRewardRsp"
+    },
+    "CeremonyBattleLevelInfo": {
+      "fields": {
+        "4": [
+          "activity_avatar_info_list",
+          "select_avatar_list",
+          "message"
+        ]
+      }
+    },
+    "ChatEmojiCollectionData": {
+      "fields": {
+        "1": [
+          "chat_entry_id_list",
+          "emoji_id_list",
+          "uint32"
+        ],
+        "2": [
+          "chat_config_id_list",
+          "emoji_set_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "ChatEntry": {
+      "name": "StrangerChatDetail"
+    },
+    "ChatReq": {
+      "command": 4190,
+      "fields": {
+        "2": [
+          "chat_id",
+          "sequence",
+          "uint32"
+        ]
+      }
+    },
+    "ChessSettleInfo": {
+      "fields": {
+        "2": [
+          "settle_score",
+          "score_rate",
+          "uint32"
+        ]
+      },
+      "name": "GamblingChessGameSettleInfo"
+    },
+    "ChessSupportInfo": {
+      "name": "GamblingChessGameSupportRateInfo"
+    },
+    "ChestTicketInfo": {
+      "fields": {
+        "11": [
+          "player_info",
+          "dlc_shop_info",
+          "message"
+        ],
+        "13": [
+          "ticket_type_id",
+          "dlc_config_id",
+          "uint32"
+        ]
+      }
+    },
+    "CityReputationDonationInfoRsp": {
+      "command": 21671,
+      "fields": {
+        "9": [
+          "reputation_donation_info_list",
+          "reputation_donation_offer_list",
+          "message"
+        ]
+      },
+      "name": "GetCityReputationDonationOfferRsp"
+    },
+    "CityReputationInfo": {
+      "fields": {
+        "4": [
+          "extra_level_reward_list",
+          "transform_level_reward_list",
+          "uint32"
+        ]
+      }
+    },
+    "ClientCollectorData": {
+      "fields": {
+        "3": [
+          "collector_entry_id",
+          "max_points",
+          "uint32"
+        ],
+        "5": [
+          "collector_config_id",
+          "curr_points",
+          "uint32"
+        ]
+      }
+    },
+    "ClientDetectorResult": {
+      "fields": {
+        "14": [
+          "detector_flag",
+          "is_nicole_skill",
+          "bool"
+        ]
+      }
+    },
+    "ClientGadgetInfo": {
+      "fields": {
+        "10": [
+          "phase_official_gadget_entry",
+          "current_phase_official_type_entry",
+          "message"
+        ]
+      }
+    },
+    "ClientPlayFriendRecordInfo": {
+      "fields": {
+        "4": [
+          "client_play_record",
+          "record_social_brief",
+          "message"
+        ]
+      }
+    },
+    "ClientScriptEventReq": {
+      "command": 29301,
+      "name": "ExecuteGroupInterActionReq"
+    },
+    "ClientScriptEventRsp": {
+      "command": 4987,
+      "name": "ExecuteGroupInterActionRsp"
+    },
+    "CombatHelpInfo": {
+      "fields": {
+        "11": [
+          "entry_id",
+          "role_combat_star_num",
+          "uint32"
+        ],
+        "9": [
+          "config_id",
+          "role_combat_round",
+          "uint32"
+        ]
+      }
+    },
+    "CombatUint32PairInfo": {
+      "fields": {
+        "11": [
+          "schedule_id",
+          "cur_schedule_id",
+          "uint32"
+        ]
+      }
+    },
+    "CoopChapter": {
+      "fields": {
+        "14": [
+          "coop_entry_id",
+          "finished_end_count",
+          "uint32"
+        ],
+        "15": [
+          "coop_config_id",
+          "total_end_count",
+          "uint32"
+        ]
+      }
+    },
+    "CooperateChallengeV2IsReadyReq": {
+      "command": 25860,
+      "name": "CooperateChallengeV2WaitingReq"
+    },
+    "CooperateChallengeV2Req": {
+      "command": 1296,
+      "name": "CooperateChallengeV2IsReadyReq"
+    },
+    "CostumeBeyondExpressionEntry": {
+      "fields": {
+        "12": [
+          "style_index",
+          "data_index",
+          "uint32"
+        ]
+      },
+      "name": "StyleEntry"
+    },
+    "CostumeBeyondExpressionInfo": {
+      "fields": {
+        "8": [
+          "costume_beyond_expression_entry_list",
+          "style_entry_list",
+          "message"
+        ]
+      }
+    },
+    "CostumeExpireTimeInfo": {
+      "fields": {
+        "15": [
+          "costume_id",
+          "obtain_time",
+          "uint32"
+        ]
+      }
+    },
+    "CostumeInitializedEntry": {
+      "fields": {
+        "14": [
+          "costume_id",
+          "obtain_time",
+          "uint32"
+        ]
+      }
+    },
+    "CostumePoseIdEntry": {
+      "fields": {
+        "13": [
+          "costume_id",
+          "obtain_time",
+          "uint32"
+        ]
+      }
+    },
+    "CurVehicleInfo": {
+      "fields": {
+        "4": [
+          "vehicle_data",
+          "vehicle_pos",
+          "message"
+        ],
+        "6": [
+          "rot",
+          "vehicle_rot",
+          "message"
+        ]
+      }
+    },
+    "CuratoriumStaffPickReq": {
+      "command": 7362,
+      "fields": {
+        "5": [
+          "staff_pick_id",
+          "awaken_point_id",
+          "uint32"
+        ]
+      },
+      "name": "WeaponAwakenPointReq"
+    },
+    "CuratoriumStaffPickRsp": {
+      "command": 6517,
+      "name": "WeaponAwakenPointRsp"
+    },
+    "CuratoriumStaffPickRsp.CurAffixLevelMapEntry": {
+      "name": "WeaponAwakenPointRsp.CurAffixLevelMapEntry"
+    },
+    "CurveInfo": {
+      "fields": {
+        "2": [
+          "humanoid_config_id",
+          "curve_route_id",
+          "uint32"
+        ],
+        "3": [
+          "segment",
+          "curve_group_id",
+          "uint32"
+        ]
+      },
+      "name": "CurveFollowInfo"
+    },
+    "DailyAttendanceTakeRewardRsp": {
+      "command": 7354,
+      "fields": {
+        "11": [
+          "attendance_reward_id",
+          "claimed_daily_task_count",
+          "uint32"
+        ]
+      }
+    },
+    "DefenseDungeonInfo": {
+      "fields": {
+        "13": [
+          "defense_id",
+          "trap_id",
+          "uint32"
+        ]
+      },
+      "name": "TpsDefenseTrapInfo"
+    },
+    "DestroyMaterialReq": {
+      "command": 8526,
+      "fields": {
+        "8": [
+          "material_list",
+          "relic_lock_entry_list",
+          "message"
+        ]
+      },
+      "name": "RelicLockUnlockReq"
+    },
+    "DigActivityMarkPointChangeNotify": {
+      "command": 9459,
+      "name": "AllMarkPointNotify"
+    },
+    "DiversityBattleLevelInfo": {
+      "fields": {
+        "3": [
+          "diversity_battle_social_brief",
+          "record_social_brief",
+          "message"
+        ]
+      }
+    },
+    "DlcChestTicketFixInfo": {
+      "fields": {
+        "11": [
+          "player_info",
+          "dlc_shop_info",
+          "message"
+        ],
+        "5": [
+          "ticket_type_id",
+          "dlc_config_id",
+          "uint32"
+        ]
+      }
+    },
+    "DriftBottleInfo": {
+      "name": "AdventurerStatueDriftBottleCardDetail"
+    },
+    "DungeonGuidReq": {
+      "command": 9803,
+      "name": "DungeonUGCV2Req"
+    },
+    "DungeonReq": {
+      "command": 27707,
+      "name": "DungeonGuidReq"
+    },
+    "DungeonUGCRsp": {
+      "command": 20817,
+      "name": "DungeonUGCMonthlyRsp"
+    },
+    "EntityGadgetBaseInfo": {
+      "fields": {
+        "10": [
+          "entity_type",
+          "model_entity_type",
+          "enum"
+        ],
+        "6": [
+          "fill_material",
+          "entity_type",
+          "enum"
+        ]
+      }
+    },
+    "EvtSyncTransform": {
+      "fields": {
+        "14": [
+          "vector",
+          "entity_pos",
+          "message"
+        ],
+        "2": [
+          "curve_info",
+          "curve_follow_info",
+          "message"
+        ],
+        "6": [
+          "proto_vec",
+          "entity_rot",
+          "message"
+        ]
+      }
+    },
+    "FairyInfo": {
+      "fields": {
+        "6": [
+          "fairy_tales_id_list",
+          "fairy_config_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "FilmfestShootingLevelIdInfo": {
+      "fields": {
+        "6": [
+          "shooting_editor_id_list",
+          "filmfest_group_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "FishBattleBeginRsp": {
+      "command": 28734,
+      "name": "FishRsp"
+    },
+    "FishBattleEndRsp": {
+      "command": 21426,
+      "fields": {
+        "1": [
+          "item_param_list",
+          "talent_item_list",
+          "message"
+        ],
+        "7": [
+          "aquarium_diving_item_list",
+          "drop_item_list",
+          "message"
+        ]
+      }
+    },
+    "FixedMoverInfo": {
+      "fields": {
+        "1": [
+          "vector",
+          "rot",
+          "message"
+        ]
+      }
+    },
+    "FlightGearInfo": {
+      "name": "PenumbraAdventureFlightGearLevelInfo"
+    },
+    "ForgeQueueManipulateRsp": {
+      "command": 2825,
+      "fields": {
+        "12": [
+          "output_item_list",
+          "take_item_param_list",
+          "message"
+        ],
+        "2": [
+          "return_item_list",
+          "item_param_list",
+          "message"
+        ]
+      }
+    },
+    "GCGCardProficiencyRewardTakenReq": {
+      "command": 4400,
+      "name": "GcgCardProficiencyRewardTakenReq"
+    },
+    "GCGDuel": {
+      "fields": {
+        "1592": [
+          "profile_picture_info_list",
+          "spectator_show_info_list",
+          "message"
+        ]
+      }
+    },
+    "GCGMsgGlobalVariableChangeInfo": {
+      "name": "GCGMsgGlobalVariableChange"
+    },
+    "GCGScheduleIdReq": {
+      "command": 29937,
+      "name": "GcgArenaHonourRoomCheckCharacterReq"
+    },
+    "GadgetDetail": {
+      "fields": {
+        "10": [
+          "phase_official_gadget_entry",
+          "current_phase_official_type_entry",
+          "message"
+        ]
+      }
+    },
+    "GadgetTreeReq": {
+      "command": 7615,
+      "name": "AdventurerStatueEditStatueCombinationReq"
+    },
+    "GalleryAquariumEntry": {
+      "fields": {
+        "4": [
+          "vector_level_info_list",
+          "aquarium_diving_compass_data_list",
+          "message"
+        ]
+      },
+      "name": "AquariumDivingCompassInfo"
+    },
+    "GalleryContextEntry": {
+      "fields": {
+        "4": [
+          "score_gallery_value_map",
+          "param_map",
+          "message"
+        ]
+      }
+    },
+    "GalleryContextEntry.ScoreGalleryValueMapEntry": {
+      "name": "GalleryContextEntry.ParamMapEntry"
+    },
+    "GalleryData": {
+      "name": "GalleryContextInfo"
+    },
+    "GalleryLevelGalleyEntry": {
+      "name": "GalleryContextData"
+    },
+    "GamblingChessCardResult": {
+      "fields": {
+        "2": [
+          "chess_card_id",
+          "card_id",
+          "uint32"
+        ]
+      },
+      "name": "GamblingChessNpcComment"
+    },
+    "GamblingChessGameInfo": {
+      "fields": {
+        "1": [
+          "card_result_list",
+          "npc_comment_list",
+          "message"
+        ]
+      }
+    },
+    "GamblingChessGetSettlePreviewRsp": {
+      "command": 975,
+      "fields": {
+        "5": [
+          "gambling_chess_settle_preview_info_list",
+          "settle_list",
+          "message"
+        ]
+      }
+    },
+    "GamblingChessGetSocialBriefReq": {
+      "command": 10,
+      "fields": {
+        "14": [
+          "config_id_list",
+          "level_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "GamblingChessGetSocialBriefRsp": {
+      "command": 4449,
+      "fields": {
+        "9": [
+          "config_id_list",
+          "level_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "GamblingChessSettlePreviewInfo": {
+      "fields": {
+        "4": [
+          "chess_settle_info",
+          "game_settle_list",
+          "message"
+        ]
+      }
+    },
+    "GamblingChessSettleScoreRsp": {
+      "command": 8778,
+      "fields": {
+        "8": [
+          "chess_settle_info_list",
+          "settle_list",
+          "message"
+        ]
+      },
+      "name": "GamblingChessStageSettleRsp"
+    },
+    "GamblingChessStageVoteInfo": {
+      "fields": {
+        "12": [
+          "vote_record_list",
+          "gambling_chess_game_vote_list",
+          "message"
+        ]
+      }
+    },
+    "GamblingChessSupportRateUpdateRsp": {
+      "command": 3173,
+      "fields": {
+        "5": [
+          "chess_support_info_list",
+          "game_support_rate_list",
+          "message"
+        ]
+      },
+      "name": "GamblingChessGetStageSupportRateRsp"
+    },
+    "GamblingChessVoteRecord": {
+      "fields": {
+        "3": [
+          "settle_score",
+          "score_rate",
+          "uint32"
+        ]
+      },
+      "name": "GamblingChessGameVoteInfo"
+    },
+    "GetBattlePassProductRsp": {
+      "command": 28958,
+      "fields": {
+        "5": [
+          "schedule_id",
+          "cur_schedule_id",
+          "uint32"
+        ]
+      }
+    },
+    "GetPlayerTokenReq": {
+      "command": 409,
+      "fields": {
+        "1603": [
+          "xuid",
+          "network_ip_string",
+          "string"
+        ]
+      }
+    },
+    "GetRecommendedMusicGameBookReq": {
+      "command": 328,
+      "fields": {
+        "12": [
+          "game_flag",
+          "is_refresh",
+          "bool"
+        ]
+      }
+    },
+    "GetScenePointRsp": {
+      "command": 9611,
+      "fields": {
+        "10": [
+          "scene_type_id_list",
+          "to_be_explore_dungeon_entry_list",
+          "uint32"
+        ],
+        "14": [
+          "scene_config_id_list",
+          "unlocked_point_list",
+          "uint32"
+        ],
+        "2": [
+          "scene_stage_id_list",
+          "group_unlimit_point_list",
+          "uint32"
+        ],
+        "5": [
+          "scene_entry_id_list",
+          "not_explored_dungeon_entry_list",
+          "uint32"
+        ],
+        "7": [
+          "scene_group_id_list",
+          "not_interact_dungeon_entry_list",
+          "uint32"
+        ]
+      }
+    },
+    "GlassesChatCraftReq": {
+      "command": 22735,
+      "fields": {
+        "11": [
+          "glasses_id_list",
+          "chat_option_id_list",
+          "uint32"
+        ]
+      },
+      "name": "TpsGlassesChatAddProgressReq"
+    },
+    "HallInvitation": {
+      "fields": {
+        "5": [
+          "schedule_id",
+          "music_basic_id",
+          "uint32"
+        ]
+      }
+    },
+    "HallKickNotify": {
+      "command": 1560,
+      "name": "BeyondPlayerQuitFromHallNotify"
+    },
+    "HallReplyInviteReq": {
+      "command": 2872,
+      "fields": {
+        "3": [
+          "schedule_id",
+          "music_basic_id",
+          "uint32"
+        ]
+      }
+    },
+    "HomeBasicInfo": {
+      "fields": {
+        "8": [
+          "home_config_id",
+          "cur_room_scene_id",
+          "uint32"
+        ]
+      }
+    },
+    "HomeBlueprintSlotInfo": {
+      "fields": {
+        "14": [
+          "blueprint_slot_flag",
+          "is_copy_need_approval",
+          "bool"
+        ]
+      }
+    },
+    "HomeLimitedShopInfo": {
+      "fields": {
+        "4": [
+          "home_begin_time",
+          "next_open_time",
+          "fixed32"
+        ],
+        "7": [
+          "home_end_time",
+          "next_close_time",
+          "fixed32"
+        ],
+        "9": [
+          "home_timestamp",
+          "next_guest_open_time",
+          "fixed32"
+        ]
+      }
+    },
+    "HomePlantSubFieldData": {
+      "fields": {
+        "7": [
+          "home_world_plant_id",
+          "seed_id",
+          "uint32"
+        ]
+      }
+    },
+    "HomeShopCartInfoUpdate": {
+      "fields": {
+        "9": [
+          "shop_goods_id_info_list",
+          "buy_goods_list",
+          "message"
+        ]
+      }
+    },
+    "HomeworldUnlockReq": {
+      "command": 20122,
+      "name": "HomeworldFurnitureChangeReq"
+    },
+    "HomeworldUnlockRsp": {
+      "command": 26717,
+      "name": "HomeworldUnlockNotify"
+    },
+    "HuntingV2OfferCityIdReq": {
+      "command": 5641,
+      "fields": {
+        "14": [
+          "hunting_v2_config_id",
+          "hunting_region_id",
+          "uint32"
+        ]
+      },
+      "name": "HuntingV2GiveUpReq"
+    },
+    "HuntingV2OfferReq": {
+      "command": 26795,
+      "fields": {
+        "15": [
+          "hunting_v2_config_id",
+          "hunting_region_id",
+          "uint32"
+        ],
+        "2": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "TakeHuntingV2OfferReq"
+    },
+    "HuntingV2OfferRsp": {
+      "command": 6846,
+      "fields": {
+        "10": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ],
+        "3": [
+          "hunting_v2_config_id",
+          "hunting_region_id",
+          "uint32"
+        ]
+      },
+      "name": "TakeHuntingV2OfferRsp"
+    },
+    "IceCreatureAllInfoUpdateNotify": {
+      "command": 9495,
+      "fields": {
+        "13": [
+          "unread_id_list",
+          "ice_config_id_list",
+          "uint32"
+        ],
+        "4": [
+          "creature_gadget_id_list",
+          "ice_entry_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "IceCreatureEntry": {
+      "fields": {
+        "5": [
+          "ice_creature_material_id_entry_list",
+          "material_id_entry_list",
+          "message"
+        ]
+      },
+      "name": "Storage"
+    },
+    "IceCreatureGadgetInfo": {
+      "fields": {
+        "8": [
+          "creature_gadget_id",
+          "creator_like_num",
+          "uint32"
+        ]
+      }
+    },
+    "IceCreatureLikeBatchReq": {
+      "command": 28232,
+      "fields": {
+        "1": [
+          "ice_creature_material_id_entry_list",
+          "material_id_entry_list",
+          "message"
+        ]
+      }
+    },
+    "IceCreatureLikeStorageReq": {
+      "command": 796,
+      "fields": {
+        "2": [
+          "ice_creature_material_id_entry_list",
+          "material_id_entry_list",
+          "message"
+        ]
+      }
+    },
+    "IcecreatureDataReq": {
+      "command": 27829,
+      "name": "IcecreatureFunctionfastReq"
+    },
+    "InterruptGalleryReq": {
+      "command": 966,
+      "fields": {
+        "7": [
+          "flag",
+          "is_buff_valid",
+          "bool"
+        ]
+      }
+    },
+    "LanV5CardBriefInfo": {
+      "fields": {
+        "3": [
+          "name",
+          "creator_online_id",
+          "string"
+        ]
+      }
+    },
+    "LanV6LanternGiftSourcePlayer": {
+      "fields": {
+        "3": [
+          "name",
+          "creator_online_id",
+          "string"
+        ]
+      }
+    },
+    "LevelChipEntry": {
+      "fields": {
+        "12": [
+          "brief_type",
+          "monthly_combat_record",
+          "enum"
+        ]
+      }
+    },
+    "LevelExhibitionRsp": {
+      "command": 8844,
+      "name": "UGCLevelExhibitionSetPreviewRsp"
+    },
+    "LevelScoreLevel": {
+      "name": "LevelScoreLevelInfo"
+    },
+    "LeyLineChallengeQuitReq": {
+      "command": 22358,
+      "fields": {
+        "3": [
+          "team_detail",
+          "dungeon_team_builder_op",
+          "message"
+        ]
+      },
+      "name": "DungeonTeamBuilderOperationReq"
+    },
+    "LeyLineEquipDifficultyInfo": {
+      "name": "LeyEquipDifficultyInfo"
+    },
+    "LeyLineEquipInfo": {
+      "fields": {
+        "5": [
+          "ley_line_equip_difficulty_info_list",
+          "difficulty_info_list",
+          "message"
+        ]
+      }
+    },
+    "MarkBatchDeleteRsp": {
+      "command": 5299,
+      "name": "MarkMapDeleteRsp"
+    },
+    "MaterialInfo": {
+      "name": "AnniversaryLevelVote"
+    },
+    "MaterilaDestroyReq": {
+      "command": 8504,
+      "fields": {
+        "8": [
+          "materila_info_list",
+          "material_list",
+          "message"
+        ]
+      },
+      "name": "DestroyMaterialReq"
+    },
+    "MaterilaReq": {
+      "command": 8258,
+      "fields": {
+        "2": [
+          "item_param_list",
+          "material_list",
+          "message"
+        ]
+      },
+      "name": "PlayerRandomCookReq"
+    },
+    "MeetNpcReq": {
+      "command": 20472,
+      "name": "ActorChangeReq"
+    },
+    "MeetNpcRsp": {
+      "command": 23781,
+      "fields": {
+        "9": [
+          "npc_first_met_id",
+          "actor_id",
+          "uint32"
+        ]
+      },
+      "name": "ActorChangeRsp"
+    },
+    "MiracleRingDataNotify": {
+      "command": 7040,
+      "fields": {
+        "2": [
+          "miracle_config_id",
+          "last_deliver_item_time",
+          "uint32"
+        ],
+        "8": [
+          "miracle_entry_id",
+          "miracle_ring_cd",
+          "uint32"
+        ]
+      }
+    },
+    "MiracleRsp": {
+      "command": 7179,
+      "name": "MiracleRingTakeRewardRsp"
+    },
+    "MiscEntry": {
+      "name": "MiscRenameInfo"
+    },
+    "MonsterBase": {
+      "fields": {
+        "1": [
+          "monster_id",
+          "monster_base_id",
+          "uint32"
+        ],
+        "2": [
+          "template_id",
+          "monster_id",
+          "uint32"
+        ]
+      }
+    },
+    "MonsterChessV2CombatDetail": {
+      "name": "MonsterChessV2CombatBriefInfo"
+    },
+    "MonsterChessV2DetailInfo": {
+      "fields": {
+        "2": [
+          "combat_detail",
+          "combat_brief_info",
+          "message"
+        ]
+      }
+    },
+    "MonsterRoute": {
+      "fields": {
+        "1": [
+          "route_points",
+          "route_point_list",
+          "message"
+        ]
+      }
+    },
+    "MotionInfo": {
+      "fields": {
+        "10": [
+          "segment",
+          "curve_group_id",
+          "uint32"
+        ]
+      }
+    },
+    "MusicGameBookRecord": {
+      "fields": {
+        "11": [
+          "game_book_flag",
+          "is_reward_claimed",
+          "bool"
+        ]
+      }
+    },
+    "MusicGameBookSettleReq": {
+      "command": 26878,
+      "fields": {
+        "11": [
+          "game_val",
+          "hit_percentage",
+          "float"
+        ]
+      }
+    },
+    "NeferScanReq": {
+      "command": 9840,
+      "fields": {
+        "3": [
+          "config_id",
+          "quest_scenery_id",
+          "uint32"
+        ]
+      }
+    },
+    "NodKraiOfferingReceiveAllReq": {
+      "command": 100,
+      "name": "TakeWorldWatcherRewardBatchReq"
+    },
+    "OdetteChooseScheduleResultRsp": {
+      "command": 6900,
+      "fields": {
+        "9": [
+          "odette_id",
+          "odette_config_id",
+          "uint32"
+        ]
+      }
+    },
+    "OfferingRsp": {
+      "command": 4142,
+      "name": "SilongOfferingRsp"
+    },
+    "OrderFinishNotify": {
+      "command": 9412,
+      "fields": {
+        "7": [
+          "product_price_tier_version",
+          "card_product_remain_days",
+          "uint32"
+        ]
+      }
+    },
+    "PacketHead": {
+      "fields": {
+        "10": [
+          "head_entry_id",
+          "fragment_count",
+          "uint32"
+        ],
+        "8": [
+          "minimum_capacity_in_bytes",
+          "raw_length",
+          "uint32"
+        ],
+        "9": [
+          "head_group_id",
+          "fragment_index",
+          "uint32"
+        ]
+      }
+    },
+    "ParentQuestIdReq": {
+      "command": 27883,
+      "fields": {
+        "10": [
+          "quest_id_val",
+          "scene_var_value",
+          "float"
+        ],
+        "11": [
+          "quest_id_str",
+          "scene_var_key",
+          "string"
+        ]
+      },
+      "name": "SetSceneVarReq"
+    },
+    "PenumbraAdventureFlightGearLevelInfo": {
+      "name": "GearColumnInfo"
+    },
+    "PlatformChangeRouteNotify": {
+      "command": 7303,
+      "name": "MovingChangePlatformInfoNotify"
+    },
+    "PlatformStopRouteNotify": {
+      "command": 2178,
+      "name": "MovingChangePlatformNotify"
+    },
+    "PlayerEnterSceneNotify": {
+      "command": 8043,
+      "fields": {
+        "3": [
+          "offset",
+          "dungeon_prev_pos",
+          "message"
+        ],
+        "721": [
+          "rot",
+          "prev_pos",
+          "message"
+        ],
+        "881": [
+          "entry_id",
+          "enter_reason",
+          "uint32"
+        ]
+      }
+    },
+    "PlayerLoginReq": {
+      "command": 9272,
+      "fields": {
+        "1": [
+          "universal_game_version",
+          "client_version",
+          "string"
+        ],
+        "1464": [
+          "xuid",
+          "network_ip_string",
+          "string"
+        ],
+        "440": [
+          "config_id",
+          "checksum",
+          "string"
+        ],
+        "551": [
+          "player_login_id",
+          "target_home_owner_uid",
+          "uint32"
+        ],
+        "838": [
+          "player_login_flag",
+          "is_transfer",
+          "bool"
+        ]
+      }
+    },
+    "PlayerLoginRsp": {
+      "command": 3566,
+      "fields": {
+        "182": [
+          "flag",
+          "is_data_need_relogin",
+          "bool"
+        ],
+        "1897": [
+          "stop_server_info",
+          "stop_server",
+          "message"
+        ],
+        "1980": [
+          "player_login_id",
+          "target_home_owner_uid",
+          "uint32"
+        ],
+        "678": [
+          "name",
+          "client_md5",
+          "string"
+        ],
+        "699": [
+          "title",
+          "client_silence_md5",
+          "string"
+        ],
+        "747": [
+          "player_name",
+          "register_cps",
+          "string"
+        ],
+        "855": [
+          "player_login_flag",
+          "is_transfer",
+          "bool"
+        ]
+      }
+    },
+    "PlayerSocialBeyondReq": {
+      "command": 24556,
+      "name": "BeyondFlagReq"
+    },
+    "PoetryStageIdInfo": {
+      "fields": {
+        "2": [
+          "config_id_list",
+          "level_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "ProfilePictureInfo": {
+      "name": "GCGSpectatorShowInfo"
+    },
+    "PsnInfo": {
+      "fields": {
+        "6": [
+          "name",
+          "creator_online_id",
+          "string"
+        ]
+      }
+    },
+    "PuzzleFighterChangeReq": {
+      "command": 4309,
+      "fields": {
+        "15": [
+          "puzzle_config_id",
+          "factor_id",
+          "uint32"
+        ]
+      }
+    },
+    "PuzzleFighterChangeRsp": {
+      "command": 27348,
+      "fields": {
+        "3": [
+          "puzzle_config_id",
+          "factor_id",
+          "uint32"
+        ]
+      }
+    },
+    "PuzzleFighterRecordReq": {
+      "command": 2068,
+      "fields": {
+        "3": [
+          "puzzle_config_id",
+          "factor_id",
+          "uint32"
+        ]
+      }
+    },
+    "PuzzleFighterSkillIdReq": {
+      "command": 27028,
+      "fields": {
+        "12": [
+          "puzzle_config_id",
+          "factor_id",
+          "uint32"
+        ]
+      }
+    },
+    "PuzzleFighterSkillIdRsp": {
+      "command": 27921,
+      "fields": {
+        "2": [
+          "puzzle_config_id",
+          "factor_id",
+          "uint32"
+        ]
+      }
+    },
+    "QuestCheckRollRsp": {
+      "command": 26882,
+      "fields": {
+        "1": [
+          "check_result",
+          "check_value",
+          "uint32"
+        ]
+      }
+    },
+    "QuestCheckRsp": {
+      "command": 20645,
+      "fields": {
+        "8": [
+          "quest_check_id",
+          "external_system_unlock_type",
+          "uint32"
+        ]
+      },
+      "name": "UnlockExternalSystemQuestRsp"
+    },
+    "RankingAchievementInfo": {
+      "fields": {
+        "9": [
+          "ranking_list_achievement_type",
+          "rule_type",
+          "enum"
+        ]
+      }
+    },
+    "RecentStrangerChatNotify": {
+      "command": 23712,
+      "fields": {
+        "13": [
+          "chat_entry_list",
+          "stranger_chat_list",
+          "message"
+        ]
+      }
+    },
+    "RechargeEntry": {
+      "name": "RechargeProductIdEntry"
+    },
+    "RechargeProductIdEntry": {
+      "name": "RechargeEntry"
+    },
+    "RechargeReq": {
+      "command": 6233,
+      "fields": {
+        "12": [
+          "recharge_product_id_entry",
+          "recharge_entry",
+          "message"
+        ],
+        "2": [
+          "recharge_entry",
+          "recharge_product_id_entry",
+          "message"
+        ],
+        "4": [
+          "play_product",
+          "segment_product_id_info",
+          "message"
+        ]
+      }
+    },
+    "RefreshAllHeadPortraitRsp": {
+      "command": 682,
+      "fields": {
+        "4": [
+          "portrait_rp_id_list",
+          "head_config_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "RefreshEntityAuthNotify": {
+      "command": 27881,
+      "fields": {
+        "12": [
+          "entity_id_list",
+          "ugc_hall_id_list",
+          "uint32"
+        ]
+      },
+      "name": "UGCHallNotify"
+    },
+    "RefuseGiftEntry": {
+      "fields": {
+        "2": [
+          "refuse_gift_flag",
+          "is_video_reward_taken",
+          "bool"
+        ]
+      }
+    },
+    "RefuseRecvGiftSetReq": {
+      "command": 25343,
+      "fields": {
+        "6": [
+          "refuse_gift_entry",
+          "video_info",
+          "message"
+        ]
+      }
+    },
+    "RefuseRecvGiftSetRsp": {
+      "command": 21895,
+      "fields": {
+        "2": [
+          "refuse_gift_entry",
+          "video_info",
+          "message"
+        ]
+      }
+    },
+    "Reliquary": {
+      "fields": {
+        "7": [
+          "reliquary_config_id_list",
+          "purchased_append_prop_id_list",
+          "uint32"
+        ],
+        "8": [
+          "reliquary_entry_id_list",
+          "definite_append_prop_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "RenameCheckIsAgreedReq": {
+      "command": 20183,
+      "fields": {
+        "2": [
+          "misc_entry",
+          "misc_rename_info",
+          "message"
+        ]
+      },
+      "name": "QuestRenameMiscReq"
+    },
+    "RenameCheckReq": {
+      "command": 6034,
+      "fields": {
+        "4": [
+          "misc_entry",
+          "misc_rename_info",
+          "message"
+        ]
+      }
+    },
+    "ReputationDifficultyLevelReq": {
+      "command": 26701,
+      "fields": {
+        "8": [
+          "reputation_id",
+          "monster_group_id",
+          "uint32"
+        ]
+      },
+      "name": "HuntingV2StartReq"
+    },
+    "ReputationDonationInfo": {
+      "fields": {
+        "1": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ],
+        "6": [
+          "reputation_id",
+          "donation_id",
+          "uint32"
+        ]
+      },
+      "name": "CityReputationDonationOfferData"
+    },
+    "ReputationMaxLevelInfo": {
+      "fields": {
+        "8": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "TribalReputationBriefInfo"
+    },
+    "ReputationRefreshCityIdReq": {
+      "command": 9478,
+      "fields": {
+        "14": [
+          "reputation_id",
+          "donation_id",
+          "uint32"
+        ],
+        "5": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "CityReputationDonationReq"
+    },
+    "ReputationReq": {
+      "command": 25225,
+      "name": "ReputationCityIdReq"
+    },
+    "ReputationTotalRsp": {
+      "command": 22598,
+      "fields": {
+        "6": [
+          "reputation_total_id_list",
+          "taken_total_level_reward_list",
+          "uint32"
+        ],
+        "9": [
+          "max_level_info_list",
+          "tribal_reputation_brief_info_list",
+          "message"
+        ]
+      },
+      "name": "GetTribalReputationBriefInfoRsp"
+    },
+    "ReputationTribalIdReq": {
+      "command": 25627,
+      "fields": {
+        "9": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "TakeTribalReputationLevelRewardReq"
+    },
+    "ReputationTribalIdRsp": {
+      "command": 25721,
+      "fields": {
+        "15": [
+          "reputation_id",
+          "donation_id",
+          "uint32"
+        ],
+        "5": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "CityReputationDonationRsp"
+    },
+    "RequestUnlockQuestEventsItemReq": {
+      "command": 21030,
+      "fields": {
+        "9": [
+          "events_id",
+          "quest_events_id",
+          "uint32"
+        ]
+      }
+    },
+    "RetrySettleRsp": {
+      "command": 22479,
+      "fields": {
+        "12": [
+          "retry_settle_flag",
+          "retry_again_flag",
+          "bool"
+        ]
+      },
+      "name": "RetryAgainRsp"
+    },
+    "RogueBallEnterInfo": {
+      "fields": {
+        "8": [
+          "auto_chess_equip_id",
+          "equip_id",
+          "uint32"
+        ]
+      }
+    },
+    "RogueBallEntry": {
+      "name": "RogueBallBuff"
+    },
+    "RogueBallLevelEntry": {
+      "name": "RogueBallBall"
+    },
+    "RogueBallLevelInfo": {
+      "fields": {
+        "13": [
+          "auto_chess_equip_id",
+          "equip_id",
+          "uint32"
+        ]
+      }
+    },
+    "RogueBallSnapshot": {
+      "fields": {
+        "13": [
+          "auto_chess_equip_id",
+          "equip_id",
+          "uint32"
+        ],
+        "2032": [
+          "vector_base_value_list",
+          "rogue_ball_entry_list",
+          "message"
+        ],
+        "7": [
+          "bird_ball_client_info_list",
+          "compose_ball_list",
+          "message"
+        ]
+      }
+    },
+    "RoleCombatEnterReq": {
+      "command": 1702,
+      "fields": {
+        "4": [
+          "is_reconfigure_party",
+          "is_interact",
+          "bool"
+        ]
+      },
+      "name": "RoleCombatAllDataReq"
+    },
+    "RoleCombatEnterRsp": {
+      "command": 3751,
+      "fields": {
+        "7": [
+          "combat_detail",
+          "combat_brief_info",
+          "message"
+        ]
+      },
+      "name": "RoleCombatAllDataRsp"
+    },
+    "RoleCombatRecordHandbookRefreshMonthlyDetailBrief": {
+      "name": "RoleCombatMonthlyBrief"
+    },
+    "RoleCombatTeamSelectReq": {
+      "command": 27288,
+      "fields": {
+        "12": [
+          "combat_team_detail_list",
+          "select_avatar_list",
+          "message"
+        ]
+      }
+    },
+    "SaveTeyvatInfo": {
+      "name": "SaveTeyvatDetailInfo"
+    },
+    "SceneGadgetInfo": {
+      "fields": {
+        "27": [
+          "curve_info",
+          "curve_follow_info",
+          "message"
+        ]
+      }
+    },
+    "SceneGalleryAquariumInfo": {
+      "fields": {
+        "1": [
+          "gallery_aquarium_id_list",
+          "escape_point_id_list",
+          "uint32"
+        ],
+        "10": [
+          "aquarium_entry_list",
+          "task_progress_list",
+          "message"
+        ],
+        "15": [
+          "gallery_aquarium_entry",
+          "aquarium_diving_compass_info",
+          "message"
+        ],
+        "8": [
+          "aquarium_id",
+          "bait_count",
+          "uint32"
+        ],
+        "9": [
+          "vector_list",
+          "escape_point_pos_list",
+          "message"
+        ]
+      }
+    },
+    "SceneGalleryFlightGearInfo": {
+      "fields": {
+        "1": [
+          "entry_id",
+          "collected_coin_num",
+          "uint32"
+        ],
+        "2": [
+          "config_id",
+          "total_coin_num",
+          "uint32"
+        ]
+      }
+    },
+    "SceneGalleryInfo": {
+      "fields": {
+        "1716": [
+          "gallery_data",
+          "gallery_context_info",
+          "message"
+        ]
+      }
+    },
+    "SeekerDetectorKey": {
+      "fields": {
+        "6": [
+          "detector_key_flag",
+          "is_chest_hidden",
+          "bool"
+        ]
+      }
+    },
+    "SeekerDetectorLoadReq": {
+      "command": 2655,
+      "fields": {
+        "15": [
+          "detector_flag",
+          "is_nicole_skill",
+          "bool"
+        ]
+      }
+    },
+    "SeekerDetectorMarkReq": {
+      "command": 726,
+      "fields": {
+        "4": [
+          "detector_flag",
+          "is_nicole_skill",
+          "bool"
+        ]
+      }
+    },
+    "SeekerDetectorMarkRsp": {
+      "command": 9193,
+      "fields": {
+        "6": [
+          "detector_flag",
+          "is_nicole_skill",
+          "bool"
+        ]
+      }
+    },
+    "SeekerDetectorReq": {
+      "command": 3515,
+      "fields": {
+        "11": [
+          "detector_flag",
+          "is_nicole_skill",
+          "bool"
+        ]
+      }
+    },
+    "SetPlayerHeadImageReq": {
+      "command": 21638,
+      "name": "HeadPortraitUseReq"
+    },
+    "SetTeamOpInfo": {
+      "name": "DungeonTeamBuilderTeamInfo"
+    },
+    "ShootingReq": {
+      "command": 8727,
+      "fields": {
+        "10": [
+          "shooting_id",
+          "shooting_replace_id",
+          "uint32"
+        ]
+      },
+      "name": "ADShootingRecordReplaceReq"
+    },
+    "ShootingUint32PairReq": {
+      "command": 479,
+      "name": "ShootingReq"
+    },
+    "Shop": {
+      "fields": {
+        "1": [
+          "recharge_product_id_entry",
+          "recharge_entry",
+          "message"
+        ]
+      }
+    },
+    "ShopGoods": {
+      "fields": {
+        "2029": [
+          "shop_config_id",
+          "discount_begin_time",
+          "uint32"
+        ]
+      }
+    },
+    "ShortDetail": {
+      "fields": {
+        "108": [
+          "name",
+          "creator_online_id",
+          "string"
+        ],
+        "14": [
+          "textmap_id",
+          "first_publish_time",
+          "uint32"
+        ]
+      }
+    },
+    "SnezhnayaTrainCallReq": {
+      "command": 28403,
+      "fields": {
+        "1": [
+          "curve_info",
+          "curve_follow_info",
+          "message"
+        ]
+      }
+    },
+    "SnezhnayaTrainCurveInfoNotify": {
+      "command": 5689,
+      "fields": {
+        "4": [
+          "curve_info",
+          "curve_follow_info",
+          "message"
+        ]
+      },
+      "name": "GadgetCurveFollowInfoUpdateNotify"
+    },
+    "SnezhnayaTrainStateNotify": {
+      "command": 6615,
+      "fields": {
+        "3": [
+          "segment",
+          "curve_group_id",
+          "uint32"
+        ]
+      }
+    },
+    "SnowBallFightDetailInfo": {
+      "fields": {
+        "14": [
+          "ball_fight_id",
+          "selected_avatar_id",
+          "uint32"
+        ]
+      }
+    },
+    "SnowRaceCombatEnterInfo": {
+      "fields": {
+        "7": [
+          "race_combat_id_list",
+          "combat_badge_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "SocialDetail": {
+      "fields": {
+        "27": [
+          "config_id",
+          "role_combat_round",
+          "uint32"
+        ],
+        "32": [
+          "entry_id",
+          "role_combat_star_num",
+          "uint32"
+        ]
+      }
+    },
+    "StartArenaChallengeLevelRsp": {
+      "command": 29090,
+      "fields": {
+        "7": [
+          "challenge_type",
+          "difficult",
+          "uint32"
+        ]
+      }
+    },
+    "StoreWeightLimitNotify": {
+      "command": 8765,
+      "fields": {
+        "10": [
+          "store_config_id",
+          "beyond_hall_facility_count_limit",
+          "uint32"
+        ]
+      }
+    },
+    "SubmitQuestEventsGivingReq": {
+      "command": 25363,
+      "fields": {
+        "6": [
+          "quest_events_id",
+          "quest_events_giving_id",
+          "uint32"
+        ]
+      }
+    },
+    "SubmitQuestEventsGivingRsp": {
+      "command": 3889,
+      "fields": {
+        "1": [
+          "quest_events_id",
+          "quest_events_giving_id",
+          "uint32"
+        ]
+      }
+    },
+    "SummerTimeV2DetailInfo": {
+      "fields": {
+        "4": [
+          "config_id",
+          "taken_reward_count",
+          "uint32"
+        ],
+        "5": [
+          "time_v2_id",
+          "cur_dungeon_reward_limit",
+          "uint32"
+        ]
+      }
+    },
+    "TakeAllForgeOutputRsp": {
+      "command": 3259,
+      "fields": {
+        "3": [
+          "output_item_list",
+          "take_item_param_list",
+          "message"
+        ],
+        "6": [
+          "return_item_list",
+          "item_param_list",
+          "message"
+        ]
+      }
+    },
+    "TakeFurnitureMakeAllRsp": {
+      "command": 23752,
+      "fields": {
+        "1": [
+          "output_item_list",
+          "take_item_param_list",
+          "message"
+        ],
+        "7": [
+          "return_item_list",
+          "item_param_list",
+          "message"
+        ]
+      }
+    },
+    "TakeFurnitureMakeRsp": {
+      "command": 23373,
+      "fields": {
+        "11": [
+          "output_item_list",
+          "take_item_param_list",
+          "message"
+        ],
+        "14": [
+          "return_item_list",
+          "item_param_list",
+          "message"
+        ]
+      }
+    },
+    "TalkUnlockReq": {
+      "command": 21959,
+      "name": "ExitTransPointRegionNotify"
+    },
+    "TeyvatDispatchLevelRecord": {
+      "fields": {
+        "6": [
+          "teyvat_dispatch_info_list",
+          "task_progress_list",
+          "message"
+        ]
+      }
+    },
+    "TowerAllDataRsp": {
+      "command": 21339,
+      "fields": {
+        "15": [
+          "tower_map",
+          "skip_floor_granted_reward_item_map",
+          "message"
+        ],
+        "6": [
+          "tower_all_data_value_map",
+          "floor_open_time_map",
+          "message"
+        ]
+      }
+    },
+    "TowerAllDataRsp.TowerAllDataValueMapEntry": {
+      "name": "TowerAllDataRsp.FloorOpenTimeMapEntry"
+    },
+    "TowerAllDataRsp.TowerMapEntry": {
+      "name": "TowerAllDataRsp.SkipFloorGrantedRewardItemMapEntry"
+    },
+    "TowerBriefDataNotify": {
+      "command": 29526,
+      "fields": {
+        "10": [
+          "tower_group_id",
+          "last_floor_index",
+          "uint32"
+        ],
+        "12": [
+          "tower_entry_id",
+          "last_level_index",
+          "uint32"
+        ],
+        "3": [
+          "tower_config_id",
+          "total_star_num",
+          "uint32"
+        ]
+      }
+    },
+    "TowerChallengeRemakeReq": {
+      "command": 9903,
+      "name": "TowerChallengeRemakeWindowsReq"
+    },
+    "TowerMonthlyBrief": {
+      "fields": {
+        "13": [
+          "tower_config_id",
+          "best_level_index",
+          "uint32"
+        ],
+        "14": [
+          "tower_entry_id",
+          "best_floor_index",
+          "uint32"
+        ],
+        "3": [
+          "tower_group_id",
+          "total_star_count",
+          "uint32"
+        ]
+      }
+    },
+    "TowerSurrenderReq": {
+      "command": 2080,
+      "fields": {
+        "5": [
+          "is_reconfigure_party",
+          "is_interact",
+          "bool"
+        ]
+      }
+    },
+    "TpsDefenseBuildReq": {
+      "command": 27504,
+      "name": "TpsDefenseRemoveTrapReq"
+    },
+    "TpsDefenseDungeonInfoUpdateNotify": {
+      "command": 20585,
+      "fields": {
+        "10": [
+          "tps_defense_id_list",
+          "trap_id_list",
+          "uint32"
+        ],
+        "9": [
+          "defense_dungeon_info_list",
+          "trap_list",
+          "message"
+        ]
+      }
+    },
+    "TpsDefensePlaceReq": {
+      "command": 9888,
+      "fields": {
+        "3": [
+          "defense_id",
+          "trap_id",
+          "uint32"
+        ]
+      },
+      "name": "TpsDefenseBuildTrapReq"
+    },
+    "TpsDefenseSelectReq": {
+      "command": 6251,
+      "fields": {
+        "1": [
+          "tps_defense_id_list",
+          "trap_id_list",
+          "uint32"
+        ]
+      },
+      "name": "TpsDefenseEnterDungeonReq"
+    },
+    "TpsGlassesInfo": {
+      "fields": {
+        "13": [
+          "glasses_id_list",
+          "chat_option_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "TpsMercenariesLevel": {
+      "fields": {
+        "12": [
+          "mercenaries_level_id_list",
+          "last_debuff_id_list",
+          "uint32"
+        ]
+      },
+      "name": "TpsMercenariesLevelInfo"
+    },
+    "TpsMercenariesWeaponInfo": {
+      "fields": {
+        "6": [
+          "tps_id_list",
+          "debuff_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "TpsRestartReq": {
+      "command": 35924,
+      "fields": {
+        "4": [
+          "tps_id_list",
+          "debuff_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "TpsRestartRsp": {
+      "command": 35791,
+      "fields": {
+        "8": [
+          "tps_id_list",
+          "debuff_id_list",
+          "uint32"
+        ]
+      }
+    },
+    "TribalIdReq": {
+      "command": 6321,
+      "fields": {
+        "2": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "GetTribalReputationInfoReq"
+    },
+    "TribalReq": {
+      "command": 24253,
+      "fields": {
+        "5": [
+          "tribal_id",
+          "tribal_reputation_id",
+          "uint32"
+        ]
+      },
+      "name": "TakeTribalReputationParentQuestReq"
+    },
+    "UGCDungeonSearchRsp": {
+      "command": 1997,
+      "name": "UGCV2SearchProductRsp"
+    },
+    "UGCMonsterInfo": {
+      "name": "UgcEntityBasicInfo"
+    },
+    "UGCV2ShopBounghtReq": {
+      "command": 16,
+      "fields": {
+        "13": [
+          "ugcv2_item_id_entry_list",
+          "item_id_entry_list",
+          "message"
+        ]
+      }
+    },
+    "UGCVennessaEventBattleBrief": {
+      "name": "UgcVennessaEventBattleBriefInfo"
+    },
+    "UgcActivityDetailInfo": {
+      "fields": {
+        "15": [
+          "ugc_flag",
+          "is_ugc_feature_closed",
+          "bool"
+        ]
+      }
+    },
+    "UgcDungeonBrief": {
+      "fields": {
+        "4": [
+          "textmap_id",
+          "first_publish_time",
+          "uint32"
+        ]
+      }
+    },
+    "UgcDungeonRoom": {
+      "fields": {
+        "13": [
+          "display_data",
+          "room_display_data",
+          "message"
+        ]
+      }
+    },
+    "UgcMonsterWave": {
+      "fields": {
+        "8": [
+          "ugc_id_list",
+          "monster_group_guid_list",
+          "uint32"
+        ]
+      }
+    },
+    "UgcSuite": {
+      "fields": {
+        "3": [
+          "ugc_id_list",
+          "monster_group_guid_list",
+          "uint32"
+        ]
+      }
+    },
+    "UnfreezeGroupLimitNotify": {
+      "command": 6794,
+      "name": "InteeVehiclesummonUnlockReq"
+    },
+    "UploadInfo": {
+      "fields": {
+        "2": [
+          "universal_game_version",
+          "client_version",
+          "uint32"
+        ]
+      }
+    },
+    "UserRefreshHealthEmptyReq": {
+      "command": 26566,
+      "name": "UserRefreshHealthReq"
+    },
+    "VectorBaseValue": {
+      "name": "RogueBallEntry"
+    },
+    "VectorLevelInfo": {
+      "name": "AquariumDivingCompassData"
+    },
+    "VehicleInteractRsp": {
+      "command": 26271,
+      "fields": {
+        "11": [
+          "vehicle_data",
+          "vehicle_pos",
+          "message"
+        ],
+        "9": [
+          "rot",
+          "vehicle_rot",
+          "message"
+        ]
+      }
+    },
+    "VehiclePhlogistonPointsNotify": {
+      "command": 29626,
+      "name": "VehiclePhlogistonNotify"
+    },
+    "VintageHuntingSecondStageInfo": {
+      "fields": {
+        "1": [
+          "vintage_hunting_id",
+          "capture_animal_num",
+          "uint32"
+        ],
+        "2": [
+          "vintage_config_id",
+          "left_num",
+          "uint32"
+        ],
+        "3": [
+          "max_progress",
+          "total_num",
+          "uint32"
+        ]
+      }
+    },
+    "VintageHuntingThirdStageSettleInfo": {
+      "fields": {
+        "1": [
+          "check_result",
+          "check_value",
+          "uint32"
+        ]
+      }
+    },
+    "VintageMarketStoreInfo": {
+      "fields": {
+        "2": [
+          "delta",
+          "slot_count",
+          "uint32"
+        ]
+      }
+    },
+    "WelfareEntry": {
+      "fields": {
+        "5": [
+          "config_id",
+          "taken_reward_count",
+          "uint32"
+        ]
+      },
+      "name": "WelfareWatcherInfo"
+    },
+    "WorldPlayerDieNotify": {
+      "command": 6766,
+      "fields": {
+        "5": [
+          "ability_string",
+          "murderer_ability_name",
+          "message"
+        ]
+      }
+    }
+  },
+  "schema": "astralia.canonical-names/1"
+}

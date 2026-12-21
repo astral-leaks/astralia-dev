@@ -1,0 +1,1762 @@
+{
+  "daily_levels": [
+    {
+      "ID": 1,
+      "minPlayerLevel": 1,
+      "maxPlayerLevel": 5,
+      "scoreDropId": 203000000,
+      "scorePreviewRewardId": 2001
+    },
+    {
+      "ID": 2,
+      "minPlayerLevel": 6,
+      "maxPlayerLevel": 10,
+      "groupReviseLevel": 4,
+      "scoreDropId": 203000200,
+      "scorePreviewRewardId": 2002
+    },
+    {
+      "ID": 3,
+      "minPlayerLevel": 11,
+      "maxPlayerLevel": 15,
+      "groupReviseLevel": 10,
+      "scoreDropId": 203000400,
+      "scorePreviewRewardId": 2003
+    },
+    {
+      "ID": 4,
+      "minPlayerLevel": 16,
+      "maxPlayerLevel": 20,
+      "groupReviseLevel": 16,
+      "scoreDropId": 203000600,
+      "scorePreviewRewardId": 2004
+    },
+    {
+      "ID": 5,
+      "minPlayerLevel": 21,
+      "maxPlayerLevel": 25,
+      "groupReviseLevel": 17,
+      "scoreDropId": 203000800,
+      "scorePreviewRewardId": 2005
+    },
+    {
+      "ID": 6,
+      "minPlayerLevel": 26,
+      "maxPlayerLevel": 30,
+      "groupReviseLevel": 22,
+      "scoreDropId": 203000900,
+      "scorePreviewRewardId": 2006
+    },
+    {
+      "ID": 7,
+      "minPlayerLevel": 31,
+      "maxPlayerLevel": 35,
+      "groupReviseLevel": 25,
+      "scoreDropId": 203001000,
+      "scorePreviewRewardId": 2007
+    },
+    {
+      "ID": 8,
+      "minPlayerLevel": 36,
+      "maxPlayerLevel": 40,
+      "groupReviseLevel": 23,
+      "scoreDropId": 203001100,
+      "scorePreviewRewardId": 2008
+    },
+    {
+      "ID": 9,
+      "minPlayerLevel": 41,
+      "maxPlayerLevel": 45,
+      "groupReviseLevel": 21,
+      "scoreDropId": 203001200,
+      "scorePreviewRewardId": 2009
+    },
+    {
+      "ID": 10,
+      "minPlayerLevel": 46,
+      "maxPlayerLevel": 50,
+      "groupReviseLevel": 21,
+      "scoreDropId": 203001300,
+      "scorePreviewRewardId": 2010
+    },
+    {
+      "ID": 11,
+      "minPlayerLevel": 51,
+      "maxPlayerLevel": 55,
+      "groupReviseLevel": 15,
+      "scoreDropId": 203001400,
+      "scorePreviewRewardId": 2011
+    },
+    {
+      "ID": 12,
+      "minPlayerLevel": 56,
+      "maxPlayerLevel": 60,
+      "groupReviseLevel": 13,
+      "scoreDropId": 203001500,
+      "scorePreviewRewardId": 2012
+    }
+  ],
+  "daily_rewards": [
+    {
+      "ID": 1,
+      "dropVec": [
+        {
+          "dropId": 202000000,
+          "previewRewardId": 2201
+        },
+        {
+          "dropId": 202000200,
+          "previewRewardId": 2202
+        },
+        {
+          "dropId": 202000400,
+          "previewRewardId": 2203
+        },
+        {
+          "dropId": 202000600,
+          "previewRewardId": 2204
+        },
+        {
+          "dropId": 202000800,
+          "previewRewardId": 2205
+        },
+        {
+          "dropId": 202000900,
+          "previewRewardId": 2206
+        },
+        {
+          "dropId": 202001000,
+          "previewRewardId": 2207
+        },
+        {
+          "dropId": 202001100,
+          "previewRewardId": 2208
+        },
+        {
+          "dropId": 202001200,
+          "previewRewardId": 2209
+        },
+        {
+          "dropId": 202001300,
+          "previewRewardId": 2210
+        },
+        {
+          "dropId": 202001400,
+          "previewRewardId": 2211
+        },
+        {
+          "dropId": 202001500,
+          "previewRewardId": 2212
+        }
+      ]
+    },
+    {
+      "ID": 2,
+      "dropVec": [
+        {
+          "dropId": 201000000,
+          "previewRewardId": 2101
+        },
+        {
+          "dropId": 201000200,
+          "previewRewardId": 2102
+        },
+        {
+          "dropId": 201000400,
+          "previewRewardId": 2103
+        },
+        {
+          "dropId": 201000600,
+          "previewRewardId": 2104
+        },
+        {
+          "dropId": 201000800,
+          "previewRewardId": 2105
+        },
+        {
+          "dropId": 201000900,
+          "previewRewardId": 2106
+        },
+        {
+          "dropId": 201001000,
+          "previewRewardId": 2107
+        },
+        {
+          "dropId": 201001100,
+          "previewRewardId": 2108
+        },
+        {
+          "dropId": 201001200,
+          "previewRewardId": 2109
+        },
+        {
+          "dropId": 201001300,
+          "previewRewardId": 2110
+        },
+        {
+          "dropId": 201001400,
+          "previewRewardId": 2111
+        },
+        {
+          "dropId": 201001500,
+          "previewRewardId": 2112
+        }
+      ]
+    },
+    {
+      "ID": 3,
+      "dropVec": [
+        {
+          "dropId": 201000000,
+          "previewRewardId": 2101
+        },
+        {
+          "dropId": 201000200,
+          "previewRewardId": 2102
+        },
+        {
+          "dropId": 201000400,
+          "previewRewardId": 2103
+        },
+        {
+          "dropId": 201000600,
+          "previewRewardId": 2104
+        },
+        {
+          "dropId": 201000800,
+          "previewRewardId": 2105
+        },
+        {
+          "dropId": 201000900,
+          "previewRewardId": 2106
+        },
+        {
+          "dropId": 201001000,
+          "previewRewardId": 2107
+        },
+        {
+          "dropId": 201001100,
+          "previewRewardId": 2108
+        },
+        {
+          "dropId": 201001200,
+          "previewRewardId": 2109
+        },
+        {
+          "dropId": 201001300,
+          "previewRewardId": 2110
+        },
+        {
+          "dropId": 201001400,
+          "previewRewardId": 2111
+        },
+        {
+          "dropId": 201001500,
+          "previewRewardId": 2112
+        }
+      ]
+    }
+  ],
+  "gacha": {
+    "tabs": [
+      {
+        "id": "character_1",
+        "schedule_id": 7201,
+        "gacha_type": 301,
+        "panel": "A304",
+        "title_id": "UI_GACHA_SHOW_PANEL_A0304_TITLE",
+        "cost_item": 223,
+        "trial_slot": 0,
+        "wish_max_progress": 0,
+        "sort": 10000
+      },
+      {
+        "id": "character_2",
+        "schedule_id": 7202,
+        "gacha_type": 400,
+        "panel": "A305",
+        "title_id": "UI_GACHA_SHOW_PANEL_A0305_TITLE",
+        "cost_item": 223,
+        "trial_slot": 1,
+        "wish_max_progress": 0,
+        "sort": 9999
+      },
+      {
+        "id": "weapon",
+        "schedule_id": 7203,
+        "gacha_type": 302,
+        "panel": "A306",
+        "title_id": "UI_GACHA_SHOW_PANEL_A0306_TITLE",
+        "cost_item": 223,
+        "newest_weapons": 2,
+        "wish_max_progress": 1,
+        "sort": 9998
+      },
+      {
+        "id": "chronicled_wish",
+        "schedule_id": 7207,
+        "gacha_type": 500,
+        "panel": "N",
+        "prefab": "GachaShowPanel_N?1",
+        "preview": "UI_Tab_GachaShowPanel_N1",
+        "title_id": "UI_GACHA_SHOW_PANEL_B006_TITLE",
+        "cost_item": 223,
+        "five_stars": [
+          1111,
+          1104,
+          1103,
+          1102,
+          1101,
+          14519,
+          15514,
+          11516,
+          14516,
+          12513
+        ],
+        "four_stars": [
+          1113,
+          1110,
+          1105,
+          1100,
+          15430,
+          14430,
+          13430,
+          12430,
+          11430,
+          15405,
+          15403,
+          15402,
+          15401,
+          14409,
+          14403,
+          14402,
+          14401,
+          13407,
+          13401,
+          12405,
+          12403,
+          12402,
+          12401,
+          11405,
+          11403,
+          11402,
+          11401
+        ],
+        "wish_max_progress": 1,
+        "gacha_flag": false,
+        "sort": 9997
+      },
+      {
+        "id": "special_chronicled_wish",
+        "schedule_id": 7206,
+        "gacha_type": 500,
+        "panel": "S",
+        "prefab": "GachaShowPanel_S",
+        "preview": "UI_Tab_GachaShowPanel_S",
+        "title_id": "UI_GACHA_SHOW_PANEL_C001_TITLE",
+        "cost_item": 223,
+        "five_stars": [
+          4109,
+          1086,
+          1071,
+          1058,
+          1035
+        ],
+        "four_stars": [
+          1023,
+          1025,
+          1036,
+          1044,
+          1053
+        ],
+        "chronicle_five_stars": [
+          4109,
+          1086,
+          1071,
+          1058,
+          1035,
+          14518,
+          14512,
+          13511,
+          14509,
+          11501
+        ],
+        "wish_max_progress": 1,
+        "gacha_flag": true,
+        "sort": 9996
+      },
+      {
+        "id": "standard",
+        "schedule_id": 7200,
+        "gacha_type": 200,
+        "panel": "A021",
+        "title_id": "UI_GACHA_SHOW_PANEL_A0021_TITLE",
+        "cost_item": 224,
+        "five_stars": [
+          1003,
+          1016,
+          1035,
+          1041,
+          1042,
+          1069,
+          1079,
+          4109
+        ],
+        "wish_max_progress": 0,
+        "sort": 9995
+      }
+    ],
+    "mixed": {
+      "id": "lydwt_chronicled_wish",
+      "inherit": "special_chronicled_wish",
+      "title_from": "chronicled_wish",
+      "faction": "Lydwt",
+      "background_sprite": "UI_GachaShowPanel_S01_Bg"
+    }
+  },
+  "resin": {
+    "recharge_seconds": 480,
+    "purchase_amount": 60,
+    "purchase_prices": [
+      50,
+      100,
+      100,
+      150,
+      200,
+      200
+    ],
+    "original_resin_icon": "UI_ItemIcon_106",
+    "condensed_resin_icon": "UI_ItemIcon_211"
+  },
+  "boss_rewards": {
+    "field_respawn_seconds": 10,
+    "flower_clearance": 2.5,
+    "reward_level_by_world_rank": [
+      36,
+      37,
+      41,
+      50,
+      62,
+      72,
+      83,
+      91,
+      93,
+      103
+    ],
+    "minimum_main_drop_by_world_rank": {
+      "9": 3
+    }
+  },
+  "interactables": {
+    "tps_challenge": {
+      "position": [
+        545.143,
+        505.202,
+        484.823
+      ]
+    },
+    "boss_chests": [
+      {
+        "config": 3279,
+        "drop_tag": "无相之雷",
+        "gadget": 70210106,
+        "group": 133001313,
+        "lifetime": 600,
+        "monster_config": 1372,
+        "monster_model": 20040101,
+        "position": [
+          1309.352,
+          330.01,
+          -1942.557
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 259005,
+        "drop_tag": "北风狼",
+        "gadget": 70210106,
+        "group": 133002259,
+        "lifetime": 600,
+        "monster_config": 954,
+        "monster_model": 29020102,
+        "position": [
+          1984.88,
+          250.19,
+          -246.872
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 1
+      },
+      {
+        "config": 4352,
+        "drop_tag": "无相之风",
+        "gadget": 70210106,
+        "group": 133003482,
+        "lifetime": 600,
+        "monster_config": 1722,
+        "monster_model": 20040201,
+        "position": [
+          2908.285,
+          269.918,
+          -1301.327
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          342.291,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 543003,
+        "drop_tag": "急冻树",
+        "gadget": 70210106,
+        "group": 133003543,
+        "lifetime": 600,
+        "monster_config": 543001,
+        "monster_model": 26020101,
+        "position": [
+          2101.444,
+          190.592,
+          -1680.776
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          338.343,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 657002,
+        "drop_tag": "无相之冰",
+        "gadget": 70210106,
+        "group": 133008657,
+        "lifetime": 600,
+        "monster_config": 657001,
+        "monster_model": 20040501,
+        "position": [
+          1173.012,
+          285.416,
+          -547.383
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 769054,
+        "drop_tag": "纯水精灵",
+        "gadget": 70210106,
+        "group": 133102769,
+        "lifetime": 600,
+        "monster_config": 769026,
+        "monster_model": 20050101,
+        "position": [
+          1787.825,
+          200.49,
+          271.99
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 640008,
+        "drop_tag": "古岩龙蜥火",
+        "gadget": 70210106,
+        "group": 133103640,
+        "lifetime": 600,
+        "monster_config": 640001,
+        "monster_model": 26050201,
+        "position": [
+          194.427,
+          185.011,
+          1502.574
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 640009,
+        "drop_tag": "古岩龙蜥水",
+        "gadget": 70210106,
+        "group": 133103640,
+        "lifetime": 600,
+        "monster_config": 640003,
+        "monster_model": 26050101,
+        "position": [
+          194.427,
+          185.011,
+          1502.574
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 640010,
+        "drop_tag": "古岩龙蜥冰",
+        "gadget": 70210106,
+        "group": 133103640,
+        "lifetime": 600,
+        "monster_config": 640005,
+        "monster_model": 26050301,
+        "position": [
+          194.427,
+          185.011,
+          1502.574
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 640011,
+        "drop_tag": "古岩龙蜥电",
+        "gadget": 70210106,
+        "group": 133103640,
+        "lifetime": 600,
+        "monster_config": 640006,
+        "monster_model": 26050401,
+        "position": [
+          194.427,
+          185.011,
+          1502.574
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 394002,
+        "drop_tag": "爆炎树",
+        "gadget": 70210106,
+        "group": 133104394,
+        "lifetime": 600,
+        "monster_config": 394004,
+        "monster_model": 25520101,
+        "position": [
+          159.646,
+          197.142,
+          952.696
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          295.5,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 20002,
+        "drop_tag": "无相之岩",
+        "gadget": 70210106,
+        "group": 133108020,
+        "lifetime": 600,
+        "monster_config": 20001,
+        "monster_model": 20040301,
+        "position": [
+          47.482,
+          200.738,
+          -854.014
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          253.266,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 237005,
+        "drop_tag": "无相之水",
+        "gadget": 70210106,
+        "group": 133210237,
+        "lifetime": 600,
+        "monster_config": 237001,
+        "monster_model": 20040401,
+        "position": [
+          -3550.104,
+          116.858,
+          -965.675
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          302.759,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 378002,
+        "drop_tag": "魔偶剑鬼",
+        "gadget": 70210106,
+        "group": 133212378,
+        "lifetime": 600,
+        "monster_config": 378001,
+        "monster_model": 25090101,
+        "position": [
+          -3937.224,
+          261.553,
+          -2344.111
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          342.291,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 187002,
+        "drop_tag": "无相之火",
+        "gadget": 70210106,
+        "group": 133213187,
+        "lifetime": 600,
+        "monster_config": 187001,
+        "monster_model": 20040601,
+        "position": [
+          -3036.362,
+          200.174,
+          -3182.963
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          342.291,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 37004,
+        "drop_tag": "恒常机关阵列",
+        "gadget": 70210106,
+        "group": 133220037,
+        "lifetime": 600,
+        "monster_config": 37005,
+        "monster_model": 24021101,
+        "position": [
+          -2130.543,
+          138.81,
+          -4455.603
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          135.914,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 181002,
+        "drop_tag": "雷音权现",
+        "gadget": 70210106,
+        "group": 133222181,
+        "lifetime": 600,
+        "monster_config": 181001,
+        "monster_model": 20070101,
+        "position": [
+          -4707.962,
+          480.009,
+          -4258.291
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          338.343,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 275007,
+        "drop_tag": "黄金王兽",
+        "gadget": 70210106,
+        "group": 133225275,
+        "lifetime": 600,
+        "monster_config": 275002,
+        "monster_model": 22060101,
+        "position": [
+          -6643.583,
+          193.512,
+          -2648.322
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 272003,
+        "drop_tag": "翠翎恐蕈",
+        "gadget": 70210106,
+        "group": 133301272,
+        "lifetime": 600,
+        "monster_config": 272001,
+        "monster_model": 26110101,
+        "position": [
+          -104.634,
+          78.323,
+          3881.186
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          263.406,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 253002,
+        "drop_tag": "兆载永劫龙兽",
+        "gadget": 70210106,
+        "group": 133304253,
+        "lifetime": 600,
+        "monster_config": 253001,
+        "monster_model": 24030301,
+        "position": [
+          -1332.626,
+          174.334,
+          2105.636
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          342.291,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 51002,
+        "drop_tag": "无相之草",
+        "gadget": 70210106,
+        "group": 133305051,
+        "lifetime": 600,
+        "monster_config": 51001,
+        "monster_model": 20040701,
+        "position": [
+          -2438.892,
+          239.355,
+          3895.092
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          357.941,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 53002,
+        "drop_tag": "半永恒统辖矩阵",
+        "gadget": 70210106,
+        "group": 133309053,
+        "lifetime": 600,
+        "monster_config": 53001,
+        "monster_model": 24050101,
+        "position": [
+          -2787.094,
+          145.045,
+          5284.615
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          180.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 16002,
+        "drop_tag": "沙虫",
+        "gadget": 70210106,
+        "group": 133314016,
+        "lifetime": 600,
+        "monster_config": 16001,
+        "monster_model": 26130101,
+        "position": [
+          -1019.423,
+          -47.425,
+          4569.429
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 43002,
+        "drop_tag": "掣电树",
+        "gadget": 70210106,
+        "group": 133315043,
+        "lifetime": 600,
+        "monster_config": 43001,
+        "monster_model": 26020301,
+        "position": [
+          48.53,
+          248.872,
+          2122.358
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          222.905,
+          0.0
+        ],
+        "scene": 3,
+        "take_num": 100
+      },
+      {
+        "config": 61002,
+        "drop_tag": "魔偶剑鬼",
+        "gadget": 70210106,
+        "group": 144002061,
+        "lifetime": 600,
+        "monster_config": 61001,
+        "monster_model": 25090101,
+        "position": [
+          134.317,
+          121.217,
+          -166.241
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 4,
+        "take_num": 100
+      },
+      {
+        "config": 95021,
+        "drop_tag": "深海龙蜥组合",
+        "gadget": 70210106,
+        "group": 155005095,
+        "lifetime": 600,
+        "monster_config": 95003,
+        "monster_model": 26050801,
+        "position": [
+          261.149,
+          225.444,
+          218.573
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 5,
+        "take_num": 100
+      },
+      {
+        "config": 95022,
+        "drop_tag": "深海龙蜥组合",
+        "gadget": 70210106,
+        "group": 155005095,
+        "lifetime": 600,
+        "monster_config": 95005,
+        "monster_model": 26050701,
+        "position": [
+          247.214,
+          225.394,
+          207.733
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 5,
+        "take_num": 100
+      },
+      {
+        "config": 287002,
+        "drop_tag": "遗迹巨蛇",
+        "gadget": 70210106,
+        "group": 166001287,
+        "lifetime": 600,
+        "monster_config": 287001,
+        "monster_model": 24010401,
+        "position": [
+          736.155,
+          925.155,
+          1001.237
+        ],
+        "resin": 40,
+        "rotation": [
+          0.0,
+          342.291,
+          0.0
+        ],
+        "scene": 6,
+        "take_num": 100
+      },
+      {
+        "config": 1011,
+        "drop_tag": "风魔龙",
+        "gadget": 70210106,
+        "group": 220025001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29010104,
+        "position": [
+          10.943,
+          -0.114,
+          73.826
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          8.619,
+          0.0
+        ],
+        "scene": 20025,
+        "take_num": 1
+      },
+      {
+        "config": 1032,
+        "drop_tag": "公子",
+        "gadget": 70210106,
+        "group": 220034001,
+        "lifetime": 1800,
+        "monster_config": 1009,
+        "monster_model": 29030106,
+        "position": [
+          -0.088,
+          -56.267,
+          10.465
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20034,
+        "take_num": 1
+      },
+      {
+        "config": 1012,
+        "drop_tag": "若陀龙王火电",
+        "gadget": 70210106,
+        "group": 220106001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29040101,
+        "position": [
+          526.934,
+          74.192,
+          465.003
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20106,
+        "take_num": 1
+      },
+      {
+        "config": 1012,
+        "drop_tag": "若陀龙王水电",
+        "gadget": 70210106,
+        "group": 220108001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29040102,
+        "position": [
+          526.934,
+          74.192,
+          465.003
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20108,
+        "take_num": 1
+      },
+      {
+        "config": 1012,
+        "drop_tag": "若陀龙王火冰",
+        "gadget": 70210106,
+        "group": 220109001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29040103,
+        "position": [
+          526.934,
+          74.192,
+          465.003
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20109,
+        "take_num": 1
+      },
+      {
+        "config": 1012,
+        "drop_tag": "若陀龙王水冰",
+        "gadget": 70210106,
+        "group": 220110001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29040104,
+        "position": [
+          526.934,
+          74.192,
+          465.003
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20110,
+        "take_num": 1
+      },
+      {
+        "config": 1048,
+        "drop_tag": "女士",
+        "gadget": 70210106,
+        "group": 220115001,
+        "lifetime": 1800,
+        "monster_config": 1004,
+        "monster_model": 29050104,
+        "position": [
+          0.063,
+          0.147,
+          8.24
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20115,
+        "take_num": 1
+      },
+      {
+        "config": 1005,
+        "drop_tag": "雷电将军",
+        "gadget": 70210106,
+        "group": 220125001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29060203,
+        "position": [
+          0.208,
+          0.0,
+          6.408
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20125,
+        "take_num": 1
+      },
+      {
+        "config": 1012,
+        "drop_tag": "「正机之神」",
+        "gadget": 70210106,
+        "group": 220154001,
+        "lifetime": 1800,
+        "monster_config": 1002,
+        "monster_model": 29070104,
+        "position": [
+          0.0,
+          -58.149,
+          0.063
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20154,
+        "take_num": 1
+      },
+      {
+        "config": 2008,
+        "drop_tag": "「正机之神」",
+        "gadget": 70210106,
+        "group": 220179002,
+        "lifetime": 1800,
+        "monster_config": 1029,
+        "monster_model": 29080104,
+        "position": [
+          301.228,
+          10.271,
+          95.719
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          21.0,
+          0.0
+        ],
+        "scene": 20179,
+        "take_num": 1
+      },
+      {
+        "config": 1026,
+        "drop_tag": "正机之神",
+        "gadget": 70210106,
+        "group": 220199001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29090101,
+        "position": [
+          0.035,
+          -0.039,
+          9.565
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20199,
+        "take_num": 1
+      },
+      {
+        "config": 1048,
+        "drop_tag": "仆人",
+        "gadget": 70210106,
+        "group": 220208001,
+        "lifetime": 1800,
+        "monster_config": 1004,
+        "monster_model": 29100104,
+        "position": [
+          124.0,
+          528.0,
+          842.0
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20208,
+        "take_num": 1
+      },
+      {
+        "config": 1020,
+        "drop_tag": "仆人",
+        "gadget": 70210106,
+        "group": 220214001,
+        "lifetime": 1800,
+        "monster_config": 1007,
+        "monster_model": 29100104,
+        "position": [
+          124.0,
+          528.0,
+          842.0
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20214,
+        "take_num": 1
+      },
+      {
+        "config": 4060,
+        "drop_tag": "魔女",
+        "gadget": 70210106,
+        "group": 220258004,
+        "lifetime": 1800,
+        "monster_config": 1002,
+        "position": [
+          -1485.917,
+          55.467,
+          63.002
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20258,
+        "take_num": 1
+      },
+      {
+        "config": 1009,
+        "drop_tag": "博士",
+        "gadget": 70210106,
+        "group": 220335001,
+        "lifetime": 1800,
+        "monster_config": 1001,
+        "monster_model": 29130202,
+        "position": [
+          800.131,
+          1200.171,
+          797.079
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20335,
+        "take_num": 1
+      },
+      {
+        "config": 1005,
+        "drop_tag": "博士",
+        "gadget": 70210106,
+        "group": 220342001,
+        "lifetime": 1800,
+        "monster_config": 1002,
+        "monster_model": 29150102,
+        "position": [
+          499.428,
+          250.009,
+          1498.176
+        ],
+        "resin": 60,
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 20342,
+        "take_num": 1
+      }
+    ],
+    "offerings": [
+      {
+        "config": 191001,
+        "gadget": 70290032,
+        "group": 133008191,
+        "offering_id": 1,
+        "position": [
+          1291.0,
+          297.5,
+          -1049.0
+        ],
+        "rotation": [
+          0.0,
+          138.224,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 139002,
+        "gadget": 70292163,
+        "group": 133116139,
+        "position": [
+          1499.639,
+          -44.792,
+          2746.186
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 200001,
+        "gadget": 70290094,
+        "group": 133220200,
+        "offering_id": 2,
+        "position": [
+          -2465.643,
+          449.196,
+          -4422.203
+        ],
+        "rotation": [
+          0.0,
+          332.221,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 220002,
+        "gadget": 70290511,
+        "group": 133301220,
+        "offering_id": 5,
+        "position": [
+          -64.573,
+          227.223,
+          3264.527
+        ],
+        "rotation": [
+          0.0,
+          5.756,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 86001,
+        "gadget": 70330637,
+        "group": 133402086,
+        "position": [
+          3466.625,
+          459.104,
+          3668.075
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 230001,
+        "gadget": 73002033,
+        "group": 133501230,
+        "position": [
+          -1916.776,
+          49.615,
+          9006.361
+        ],
+        "rotation": [
+          0.0,
+          13.055,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 47001,
+        "gadget": 73065005,
+        "group": 133602047,
+        "position": [
+          3715.577881,
+          234.298996,
+          9185.265625
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 149001,
+        "gadget": 73065007,
+        "group": 133606149,
+        "position": [
+          1818.025,
+          240.364,
+          10363.75
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 22001,
+        "gadget": 73065006,
+        "group": 133608022,
+        "position": [
+          1642.86499,
+          205.406006,
+          9952.987305
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 70001,
+        "gadget": 73074087,
+        "group": 133610070,
+        "position": [
+          6052.015,
+          232.431,
+          9922.142
+        ],
+        "rotation": [
+          0.0,
+          191.441,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 447001,
+        "gadget": 73074086,
+        "group": 133611447,
+        "position": [
+          5482.127,
+          195.924,
+          9718.47
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scene": 3
+      },
+      {
+        "config": 57001,
+        "gadget": 70330164,
+        "group": 177005057,
+        "offering_id": 4,
+        "suite": 1,
+        "position": [
+          283.36,
+          314.53,
+          335.3
+        ],
+        "rotation": [
+          0.711,
+          7.8,
+          359.253
+        ],
+        "scene": 7
+      }
+    ]
+  },
+  "train": {
+    "position": [
+      7677.914,
+      217.74,
+      7673.833
+    ],
+    "precision_m": 0.001
+  },
+  "invitation_board": {
+    "scene_script": "IndoorScene_Md_CattailTavern",
+    "indicator": "GCG_GcgGongGao_Icon",
+    "group_id": 201076001,
+    "config_id": 1001,
+    "model": "SceneObj_Area_Common_Property_Prop_GCGInviteBoard_01",
+    "prefab_path_hash": 7055771573028243517,
+    "position": [
+      -4.041,
+      1.449,
+      7.698
+    ],
+    "yaw": 90.0
+  },
+  "combat_book": {
+    "yaw": 180.0
+  },
+  "quest_encounters": [
+    {
+      "kind": "reverse_projectiles",
+      "scene_script": "JjhHunt",
+      "roles": {
+        "body": "JJH_Limacidae_Gomora_01",
+        "normal_launcher": "Gomora_BloodBulletLauncher_01",
+        "heavy_launcher": "Gomora_HeavyBullet_Launcher_01",
+        "target": "Gomora_BulletDummyTarget",
+        "normal": "GomoraNormalBullet_01",
+        "heavy": "GomoraHeavyBullet",
+        "normal_fixed": "GomoraNormalBullet_01_NotReversible",
+        "heavy_fixed": "GomoraHeavyBullet_NotReversible"
+      },
+      "team": [
+        "TimeContaminate_Team",
+        "TimeContaminate_PostEffectHandler_Team",
+        "JJHGomora_QTE_Team",
+        "JJHGomora_Boss_Misc_Team",
+        "JJHGomora_ModifyCameraRadius_Team",
+        "TimeControl_TheFinalBattle_TeamAbility"
+      ],
+      "avatar": [
+        "JJHGomora_QTE_Avatar",
+        "JJHGomora_Misc_Avatar",
+        "TimeControl_TheFinalBattle_AvatarAbility"
+      ],
+      "signals": {
+        "JJHGomora_OnQteStart": "start",
+        "JJHGomora_OnQteSuccess": "return",
+        "JJHGomora_OnQteFail": "fail",
+        "JJHGomora_OnQteProgressFail": "fail",
+        "HeavyBullet_HandleHiddenState": "reflect",
+        "NormalBullet_HandleHiddenState": "reflect",
+        "JJHGomora_Misc_ApplyBulletDmg_Normal_Avatar": "normal_hit",
+        "JJHGomora_Misc_ApplyBulletDmg_Hvy_Avatar": "heavy_hit"
+      },
+      "keys": {
+        "hp": "SGV_JJHGomora_Boss_CurHP",
+        "max_hp": "SGV_JJHGomora_Boss_MaxHP",
+        "active": "SGV_JJHGomora_Boss_IsBossFightStart",
+        "clock": "SGV_TimeControl_TheFinalBattle_EnableState",
+        "mode": "SGV_JJHGomora_Qte_Mode",
+        "qte": "GV_JJHGomora_QTE_State",
+        "broken": "SGV_JJHGomora_BodyBrokenStage",
+        "hits": "SGV_JJHGomora_NormalHitCount"
+      },
+      "states": {
+        "normal": "JJHGomora_PerformNormalAttack",
+        "heavy": "JJHGomora_StartHeavyAttack",
+        "stop": "JJHGomora_StopHeavyAttack"
+      },
+      "damage": {
+        "normal": "JJHGomora_NormalBullet_DmgRatio",
+        "heavy": "JJHGomora_HeavyBullet_DmgRatio"
+      },
+      "staging": {
+        "inferred": true,
+        "launcher_height": 22.0,
+        "normal_per_arm": 2,
+        "dummy_interval": 3,
+        "dummy_offset": 8.0,
+        "recovery_ms": 2400,
+        "qte_timeout_ms": 18000
+      }
+    }
+  ],
+  "quest_localization": {
+    "ja": {
+      "Flowers and Life as a Dream": "花と夢のような命",
+      "Explore the mysterious island": "謎の島を探索する",
+      "Press on...": "先へ進む…",
+      "Talk to Mavuika": "マーヴィカと会話する",
+      "Explore the island again": "再び島を探索する",
+      "Proceed deeper within the island to investigate": "島の奥へ進んで調査する",
+      "Investigate the other tower": "もう一つの塔を調査する",
+      "Search the tower": "塔の中を捜索する",
+      "Take the key to the eastern tower": "鍵を持って東の塔に向かう",
+      "Enter the tower": "塔の内部に入る",
+      "击败魔物": "魔物を倒す",
+      "Leave the tower": "塔を出る",
+      "Explore the area": "周辺を探索する",
+      "Use the device to defeat the monsters": "装置を使って魔物を倒す",
+      "Explore this area": "このエリアを探索する",
+      "探索这个区域": "このエリアを探索する",
+      "Go and recover the power of the Skylight Construct": "天光構造体の力を回収しに行く",
+      "Recover the power of the Light of Heaven": "天光の力を回収する",
+      "Talk to Nocht": "ノクトと会話する",
+      "返回村子": "村に戻る",
+      "花与如梦的生命": "花と夢のような命",
+      "重启东边的封印": "東側の封印を再起動する",
+      "重启封印": "封印を再起動する",
+      "返回重启封印": "戻って封印を再起動する",
+      "Talk to Paimon": "パイモンと会話する",
+      "Return to the village": "村に戻る",
+      "探索神秘小岛$HIDDEN": "謎の島を探索する"
+    },
+    "guardFallback": {
+      "objective": "击败魔物"
+    },
+    "locks": [
+      {
+        "actionText": "打开塔门",
+        "materialHint": "吞噬小岛",
+        "search": "搜索这座塔楼",
+        "destination": "带上钥匙前往东部塔楼",
+        "enter": "进入塔楼内部"
+      }
+    ]
+  }
+}
