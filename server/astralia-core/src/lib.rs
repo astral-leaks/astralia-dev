@@ -1,7 +1,7 @@
 pub mod profile {
     use serde::Deserialize;
     use std::collections::{BTreeMap, BTreeSet};
-    use std::sync::{LazyLock, OnceLock};
+    use std::sync::OnceLock;
 
     #[derive(Deserialize, PartialEq)]
     pub struct Ornament {
@@ -109,51 +109,37 @@ pub mod profile {
     }
 
     static ACTIVE: OnceLock<Profile> = OnceLock::new();
-    static COMPAT: LazyLock<Profile> = LazyLock::new(|| {
-        #[derive(Deserialize)]
-        struct Inputs {
-            core: Core,
-        }
-        #[derive(Deserialize)]
-        struct Core {
-            compat: Profile,
-        }
-        serde_json::from_str::<Inputs>(include_str!("../../../update/inputs/gameplay.json"))
-            .unwrap()
-            .core
-            .compat
-    });
+    const REQUIRED: &[&str] = &[
+        "HP", "HP_PERCENT", "ATTACK", "ATTACK_PERCENT", "DEFENSE", "DEFENSE_PERCENT",
+        "SPEED_PERCENT", "CRITICAL", "CRITICAL_HURT", "CHARGE_EFFICIENCY", "ADD_HURT",
+        "SUB_HURT", "HEAL_ADD", "HEALED_ADD", "ELEMENT_MASTERY", "PHYSICAL_SUB_HURT",
+        "PHYSICAL_ADD_HURT", "FIRE_ADD_HURT", "ELEC_ADD_HURT", "WATER_ADD_HURT",
+        "GRASS_ADD_HURT", "WIND_ADD_HURT", "ROCK_ADD_HURT", "ICE_ADD_HURT",
+        "FIRE_SUB_HURT", "ELEC_SUB_HURT", "WATER_SUB_HURT", "GRASS_SUB_HURT",
+        "WIND_SUB_HURT", "ROCK_SUB_HURT", "ICE_SUB_HURT", "SKILL_CD_MINUS_RATIO",
+        "SHIELD_COST_MINUS_RATIO", "MAX_HP", "CUR_ATTACK", "CUR_DEFENSE",
+    ];
 
     pub fn current() -> &'static Profile {
-        ACTIVE.get().unwrap_or_else(|| &COMPAT)
-    }
-
-    fn legacy(dir: &std::path::Path) -> bool {
-        let path = dir.join("resource-manifest.json");
-        match crate::distribution::try_exists(&path) {
-            Ok(false) => true,
-            Err(_) => false,
-            Ok(true) => crate::distribution::read_scoped(&path, 64 * 1024 * 1024)
-                .ok()
-                .and_then(|data| serde_json::from_slice::<serde_json::Value>(&data).ok())
-                .is_some_and(|manifest| manifest["summary"].get("core").is_none()),
+        if let Some(profile) = ACTIVE.get() {
+            return profile;
         }
+        if let Some(root) = astralia_combat::profile::discover_generated_profile_dir() {
+            install(&root.join("resources"));
+        }
+        ACTIVE.get().unwrap()
     }
 
     pub fn install(dir: &std::path::Path) -> bool {
         let path = dir.join("core-profile.json");
-        match crate::distribution::try_exists(&path) {
-            Err(_) => return false,
-            Ok(false) => return ACTIVE.get().is_none() && legacy(dir),
-            Ok(true) => {}
-        }
         let Ok(data) = crate::distribution::read_scoped(&path, 64 * 1024 * 1024) else {
             return false;
         };
-        let Ok(profile) = serde_json::from_slice::<Profile>(&data) else {
+        let Ok(mut profile) = serde_json::from_slice::<Profile>(&data) else {
             return false;
         };
-        if !profile.valid() || !profile.props.keys().eq(COMPAT.props.keys()) {
+        profile.props.retain(|key, _| REQUIRED.contains(&key.as_str()));
+        if profile.props.len() != REQUIRED.len() || !profile.valid() {
             return false;
         }
         match ACTIVE.set(profile) {

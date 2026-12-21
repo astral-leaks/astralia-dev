@@ -9,6 +9,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+astralia-combat = { path = "../astralia-combat" }
 serde.workspace = true
 serde_json.workspace = true
 openssl = { workspace = true, optional = true }
