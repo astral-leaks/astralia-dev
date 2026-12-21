@@ -579,8 +579,8 @@ use crate::util;
 const MHYRSA_PERFORM_CRYPTO_ACTION: &str = "E8 ? ? ? ? 48 83 C4 20 66 41 C7 06 30 82";
 const KEY_SIGN_CHECK: &str = "E8 ? ? ? ? 48 83 C4 30 84 C0 74 ? 41 8B 04 24";
 const KEY_SIGN_CHECK_OFFSET: usize = 0x5;
-const CNCB_RSA_RESULT: &str = "48 83 C4 30 48 89 C6 48 85 FF 0F 85 29 FF FF FF";
-const CNCB_RSA_DECRYPT_INPUT: &[u8] = b"\x48\x8b\x45\xf8\x4c\x8b\x00\x48\x8b\x45\xf0\x8b\x10\x48\x8b\x45\xe8\x48\x8b\x08\x48\x83\xec\x30\x89\x5c\x24\x20\x49\x89";
+const RSA_RESULT: &str = "48 83 C4 30 48 89 C6 48 85 FF 0F 85 29 FF FF FF";
+const RSA_DECRYPT_INPUT: &[u8] = b"\x48\x8b\x45\xf8\x4c\x8b\x00\x48\x8b\x45\xf0\x8b\x10\x48\x8b\x45\xe8\x48\x8b\x08\x48\x83\xec\x30\x89\x5c\x24\x20\x49\x89";
 const SDK_RSA_ENCRYPT: &str = "41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC ? ? 89 ? 48 89 CE 48 8B 0D ? ? ? ? E8 ? ? ? ? ? 89 ? C6 40 ? 01 48 89 C1 BA 00 04 00 00 45 31 C0 E8 ? ? ? ? 48 85 F6";
 unsafe fn sdk_rsa_site(module: &str) -> Option<*mut u8> {
     util::pattern_scan_il2cpp(module, SDK_RSA_ENCRYPT)
@@ -630,20 +630,20 @@ impl MhyModule for MhyContext<Security> {
                 addr_offset as usize,
                 after_key_sign_check,
             )?;
-            let cncb_result = self.assembly_name.eq_ignore_ascii_case("YuanShen.exe")
-                .then(|| util::pattern_scan_code(self.assembly_name, CNCB_RSA_RESULT))
+            let rsa_result = self.assembly_name.eq_ignore_ascii_case("YuanShen.exe")
+                .then(|| util::pattern_scan_code(self.assembly_name, RSA_RESULT))
                 .flatten()
                 .filter(|&result| result as usize == addr as usize + 0x135);
-            if let Some(result) = cncb_result {
-                match self.interceptor.attach(result as usize, after_cncb_rsa_operation) {
-                    Ok(()) => crate::plog!("cncb_rsa_result_hook_ready"),
-                    Err(error) => crate::plog!("cncb_rsa_result_hook_unavailable: {}", error),
+            if let Some(result) = rsa_result {
+                match self.interceptor.attach(result as usize, after_rsa_operation) {
+                    Ok(()) => crate::plog!("rsa_result_hook_ready"),
+                    Err(error) => crate::plog!("rsa_result_hook_unavailable: {}", error),
                 }
                 let input = result.sub(0x24);
-                if std::slice::from_raw_parts(input, CNCB_RSA_DECRYPT_INPUT.len()) == CNCB_RSA_DECRYPT_INPUT {
-                    match self.interceptor.attach(input as usize, before_cncb_rsa_decrypt) {
-                        Ok(()) => crate::plog!("cncb_rsa_decrypt_input_hook_ready"),
-                        Err(error) => crate::plog!("cncb_rsa_decrypt_input_hook_unavailable: {}", error),
+                if std::slice::from_raw_parts(input, RSA_DECRYPT_INPUT.len()) == RSA_DECRYPT_INPUT {
+                    match self.interceptor.attach(input as usize, before_rsa_decrypt) {
+                        Ok(()) => crate::plog!("rsa_decrypt_input_hook_ready"),
+                        Err(error) => crate::plog!("rsa_decrypt_input_hook_unavailable: {}", error),
                     }
                 }
             }
@@ -687,15 +687,15 @@ unsafe extern "win64" fn after_key_sign_check(reg: *mut Registers, _: usize) {
     (*reg).rax = 1
 }
 
-unsafe extern "win64" fn after_cncb_rsa_operation(reg: *mut Registers, _: usize) {
+unsafe extern "win64" fn after_rsa_operation(reg: *mut Registers, _: usize) {
     let selector = (*reg).r12 as usize;
     if util::writable_span(selector, std::mem::size_of::<u32>()) {
         let operation = std::ptr::read_unaligned(selector as *const u32);
-        crate::plog!("cncb_rsa_operation operation={} result_present={}", operation, (*reg).rax != 0);
+        crate::plog!("rsa_operation operation={} result_present={}", operation, (*reg).rax != 0);
     }
 }
 
-unsafe extern "win64" fn before_cncb_rsa_decrypt(reg: *mut Registers, _: usize) {
+unsafe extern "win64" fn before_rsa_decrypt(reg: *mut Registers, _: usize) {
     let Some(slot) = ((*reg).rbp as usize).checked_sub(0x10) else { return };
     if !util::writable_span(slot, std::mem::size_of::<usize>()) { return; }
     let length = std::ptr::read_unaligned(slot as *const usize);
@@ -714,7 +714,7 @@ unsafe extern "win64" fn before_cncb_rsa_decrypt(reg: *mut Registers, _: usize) 
             )
         } else { 0 }
     } else { 0 };
-    crate::plog!("cncb_rsa_decrypt_input bytes={} fingerprint={:016x}", length, fingerprint);
+    crate::plog!("rsa_decrypt_input bytes={} fingerprint={:016x}", length, fingerprint);
 }
 
 unsafe extern "win64" fn on_mhy_rsa(reg: *mut Registers, _: usize) {
