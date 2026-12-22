@@ -1,4 +1,132 @@
 {
+  "banners": {
+    "mixed": {"background_sprite": "UI_GachaShowPanel_S01_Bg", "faction": "Lydwt", "id": "lydwt_chronicled_wish", "inherit": "special_chronicled_wish", "title_from": "chronicled_wish"},
+    "tabs": [
+      {"gacha_type": 301, "id": "character_1", "panel": "A304", "trial_slot": 0},
+      {"gacha_type": 400, "id": "character_2", "panel": "A305", "trial_slot": 1},
+      {"gacha_type": 302, "id": "weapon", "newest_weapons": 2, "panel": "A306", "wish_max_progress": 1},
+      {
+        "five_stars": [
+          "Varesa",
+          "Chasca",
+          "Xilonen",
+          "Mualani",
+          "Kinich",
+          "Catalyst_VaresaTransformer",
+          "Bow_Qoyllorsnova",
+          "Sword_XochitlsTube",
+          "Catalyst_MechaPufferfish",
+          "Claymore_EmeraldSword"
+        ],
+        "four_stars": [
+          "Ifa",
+          "Iansan",
+          "Olorun",
+          "Kachina",
+          "Bow_Umpakati",
+          "Catalyst_Umpakati",
+          "Pole_Umpakati",
+          "Claymore_Umpakati",
+          "Sword_Umpakati",
+          "Bow_Recluse",
+          "Bow_Fossil",
+          "Bow_Troupe",
+          "Bow_Zephyrus",
+          "Catalyst_Truelens",
+          "Catalyst_Fossil",
+          "Catalyst_Troupe",
+          "Catalyst_Zephyrus",
+          "Pole_Zephyrus",
+          "Pole_Stardust",
+          "Claymore_Perdue",
+          "Claymore_Fossil",
+          "Claymore_Troupe",
+          "Claymore_Zephyrus",
+          "Sword_Rockkiller",
+          "Sword_Fossil",
+          "Sword_Troupe",
+          "Sword_Zephyrus"
+        ],
+        "gacha_flag": false,
+        "gacha_type": 500,
+        "id": "chronicled_wish",
+        "panel": "N",
+        "prefab": "GachaShowPanel_N?1",
+        "preview": "UI_Tab_GachaShowPanel_N1",
+        "title_id": "UI_GACHA_SHOW_PANEL_B006_TITLE",
+        "wish_max_progress": 1
+      },
+      {
+        "chronicle_five_stars": [
+          "Mizuki",
+          "Wriothesley",
+          "Cyno",
+          "Yae",
+          "Qiqi",
+          "Catalyst_SakuraFan",
+          "Catalyst_Alaya",
+          "Pole_Deshret",
+          "Catalyst_Narukami",
+          "Sword_Falcon"
+        ],
+        "five_stars": [
+          "Mizuki",
+          "Wriothesley",
+          "Cyno",
+          "Yae",
+          "Qiqi"
+        ],
+        "four_stars": [
+          "Xiangling",
+          "Xingqiu",
+          "Chongyun",
+          "Xinyan",
+          "Sayu"
+        ],
+        "gacha_flag": true,
+        "gacha_type": 500,
+        "id": "special_chronicled_wish",
+        "panel": "S",
+        "prefab": "GachaShowPanel_S",
+        "preview": "UI_Tab_GachaShowPanel_S",
+        "title_id": "UI_GACHA_SHOW_PANEL_C001_TITLE",
+        "wish_max_progress": 1
+      },
+      {
+        "five_stars": [
+          "Qin",
+          "Diluc",
+          "Qiqi",
+          "Mona",
+          "Keqing",
+          "Tighnari",
+          "Dehya",
+          "Mizuki"
+        ],
+        "gacha_type": 200,
+        "id": "standard",
+        "panel": "A021"
+      }
+    ]
+  },
+  "boss_rewards": {
+    "field_lifetime": 600,
+    "field_respawn_seconds": 10,
+    "flower_clearance": 2.5,
+    "minimum_main_drop_by_world_rank": {"9": 3},
+    "reward_level_by_world_rank": [36,37,41,50,62,72,83,91,93,103],
+    "weekly_lifetime": 1800,
+    "weekly_resin": 60
+  },
+  "commissions": {
+    "score": "固定事件积分",
+    "tasks": [
+      "固定事件弱",
+      "固定事件",
+      "固定事件"
+    ]
+  },
+  "resin": {"purchase_amount": 60, "purchase_prices": [50,100,100,150,200,200], "recharge_seconds": 480},
   "ChestDropLevels": [
     {"minLevel":1,"index":"搜刮点解谜通用蒙德","dropId":20000000,"dropCount":1},
     {"minLevel":1,"index":"搜刮点解谜通用璃月","dropId":20000100,"dropCount":1},

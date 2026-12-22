@@ -19,7 +19,6 @@ kcp = "0.6"
 xxhash-rust = { version = "0.8", features = ["xxh3"] }
 rand = "0.9"
 tracing = { version = "0.1", default-features = false, features = ["std"] }
-proptest = "1"
 openssl = "0.10.81"
 base64 = "0.22"
 zeroize = "1"

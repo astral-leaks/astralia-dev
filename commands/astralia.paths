@@ -1,0 +1,13 @@
+serverSource=server
+clientSource=mizuki
+integration=test
+driver=commands/src
+adapter=mizuki/client-patch
+profiles=update
+config=local
+output=target
+cargoConfig=.cargo
+start=Astralia-start.command
+packager=commands/Astralia-update.command
+launcher=share/src/launcher.cpp
+distributionOutput=target/distribution

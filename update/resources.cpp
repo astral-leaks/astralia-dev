@@ -1,4 +1,5 @@
 #pragma region resources.cpp
+#include "resources/combat_rules.hpp"
 #include "resources.hpp"
 #include "resources/catalog.hpp"
 #include "resources/featured.hpp"
@@ -57,6 +58,11 @@ Json read_json_optional(const fs::path& path) {
     ProfileInput in(path);
     if (!in) return nullptr;
     return parse_profile_json(read_profile_bytes(in, path));
+}
+
+void expand_rotation(Json& row) {
+    if (!row.contains("rotation")) row["rotation"] = {0.0, row.value("yaw", 0.0), 0.0};
+    row.erase("yaw");
 }
 
 const Json& shared_input(const fs::path& workspace, const char* name) {
@@ -162,51 +168,20 @@ Json validate_world_level_contract(const DeobfBundle& bundle) {
             {"manual_change", require_positive_enum_member(bundle, "PropChangeReason", "PropChangeManualAdjustWorldLevel")}};
 }
 
-const std::map<std::string, unsigned>& fight_prop_map() {
-    static const std::map<std::string, unsigned> props = {
-        {"FIGHT_PROP_BASE_HP", 1},
-        {"FIGHT_PROP_HP", 2},
-        {"FIGHT_PROP_HP_PERCENT", 3},
-        {"FIGHT_PROP_BASE_ATTACK", 4},
-        {"FIGHT_PROP_ATTACK", 5},
-        {"FIGHT_PROP_ATTACK_PERCENT", 6},
-        {"FIGHT_PROP_BASE_DEFENSE", 7},
-        {"FIGHT_PROP_DEFENSE", 8},
-        {"FIGHT_PROP_DEFENSE_PERCENT", 9},
-        {"FIGHT_PROP_SPEED_PERCENT", 11},
-        {"FIGHT_PROP_CRITICAL", 20},
-        {"FIGHT_PROP_CRITICAL_HURT", 22},
-        {"FIGHT_PROP_CHARGE_EFFICIENCY", 23},
-        {"FIGHT_PROP_ADD_HURT", 24},
-        {"FIGHT_PROP_SUB_HURT", 25},
-        {"FIGHT_PROP_HEAL_ADD", 26},
-        {"FIGHT_PROP_HEALED_ADD", 27},
-        {"FIGHT_PROP_ELEMENT_MASTERY", 28},
-        {"FIGHT_PROP_PHYSICAL_SUB_HURT", 29},
-        {"FIGHT_PROP_PHYSICAL_ADD_HURT", 30},
-        {"FIGHT_PROP_FIRE_ADD_HURT", 40},
-        {"FIGHT_PROP_ELEC_ADD_HURT", 41},
-        {"FIGHT_PROP_WATER_ADD_HURT", 42},
-        {"FIGHT_PROP_GRASS_ADD_HURT", 43},
-        {"FIGHT_PROP_WIND_ADD_HURT", 44},
-        {"FIGHT_PROP_ROCK_ADD_HURT", 45},
-        {"FIGHT_PROP_ICE_ADD_HURT", 46},
-        {"FIGHT_PROP_FIRE_SUB_HURT", 50},
-        {"FIGHT_PROP_ELEC_SUB_HURT", 51},
-        {"FIGHT_PROP_WATER_SUB_HURT", 52},
-        {"FIGHT_PROP_GRASS_SUB_HURT", 53},
-        {"FIGHT_PROP_WIND_SUB_HURT", 54},
-        {"FIGHT_PROP_ROCK_SUB_HURT", 55},
-        {"FIGHT_PROP_ICE_SUB_HURT", 56},
-        {"FIGHT_PROP_SKILL_CD_MINUS_RATIO", 80},
-        {"FIGHT_PROP_SHIELD_COST_MINUS_RATIO", 81},
-    };
+static FightProps fight_prop_map(const DeobfBundle& bundle) {
+    const auto* descriptor = find_resource_enum(bundle, "PropType", "FIGHT_PROP_MAX_HP");
+    require(descriptor != nullptr);
+    FightProps props;
+    for (const auto& member : descriptor->value()) {
+        auto pos = member.name().find("FIGHT_PROP_");
+        if (pos == std::string::npos || member.number() <= 0) continue;
+        require(props.emplace(member.name().substr(pos), member.number()).second);
+    }
     return props;
 }
 
-unsigned prop_id_or_zero(const std::string& prop_type) {
-    const auto& m = fight_prop_map();
-    if (auto it = m.find(prop_type); it != m.end()) return it->second;
+unsigned prop_id_or_zero(const FightProps& props, const std::string& prop_type) {
+    if (auto it = props.find(prop_type); it != props.end()) return it->second;
     return 0;
 }
 
@@ -1194,6 +1169,114 @@ Json compile_weather_inputs(const fs::path& workspace, const fs::path& data_dir,
     return {{"cycle_scenes", interval_ms != 0 ? regions.size() : 0}, {"cycle_templates", cycles.size()}};
 }
 
+static Json banner_schedule(const Json& rules, const std::string& build, const fs::path& excel,
+                            const Json& materials, const RewardTables& rewards) {
+    std::map<std::string, std::set<unsigned>> items;
+    for (const auto& row : materials) {
+        if (row.value("materialType","") != "MATERIAL_AVATAR") continue;
+        const auto icon = row.value("icon","");
+        constexpr std::string_view prefix = "UI_AvatarIcon_", suffix = "_Card";
+        if (icon.starts_with(prefix) && icon.ends_with(suffix))
+            items[icon.substr(prefix.size(), icon.size()-prefix.size()-suffix.size())].insert(row.at("id").get<unsigned>());
+    }
+    for (const auto& row : read_json(excel / "WeaponExcelConfigData.json")) {
+        const auto icon = row.value("icon","");
+        constexpr std::string_view prefix = "UI_EquipIcon_";
+        if (icon.starts_with(prefix)) items[icon.substr(prefix.size())].insert(row.at("id").get<unsigned>());
+    }
+    auto result = rules;
+    auto& tabs = result.at("tabs");
+    const auto version = release_number(build);
+    require(version.size() >= 2 && tabs.is_array() && tabs.size() < 100);
+    const auto base = (static_cast<uint64_t>(version[0])*10 + version[1])*100;
+    require(base + tabs.size() < std::numeric_limits<unsigned>::max());
+    unsigned order = 0;
+    for (auto& tab : tabs) {
+        const auto panel = tab.at("panel").get<std::string>();
+        const bool standard = tab.at("gacha_type") == 200;
+        tab["sort"] = 10000u - order;
+        tab["schedule_id"] = base + ++order;
+        tab["cost_item"] = rewards.item(standard ? "Acquaint Fate" : "Intertwined Fate");
+        if (!tab.contains("title_id") && panel.size() == 4 && panel.front() == 'A')
+            tab["title_id"] = "UI_GACHA_SHOW_PANEL_A0" + panel.substr(1) + "_TITLE";
+        for (auto key : {"five_stars", "four_stars", "chronicle_five_stars"}) {
+            if (!tab.contains(key)) continue;
+            for (auto& item : tab.at(key)) {
+                const auto& ids = items.at(item.get_ref<const std::string&>());
+                require(ids.size() == 1);
+                item = *ids.begin();
+            }
+        }
+    }
+    return result;
+}
+
+static Json compile_daily_rewards(const fs::path& excel, const Json& rules, const Json& reward_previews,
+                                  std::set<unsigned>& previews) {
+    auto levels = read_json_optional(excel / "DailyTaskLevelExcelConfigData.json");
+    const auto groups = read_json_optional(excel / "DailyTaskRewardExcelConfigData.json");
+    const auto score_name = rules.at("score").get<std::string>();
+    const auto names = rules.at("tasks").get<std::vector<std::string>>();
+    std::map<std::string, std::map<unsigned, unsigned>> series;
+    if (!levels.is_array() || !groups.is_array()) {
+        for (const auto& row : reward_previews) {
+            if (!row.is_object() || !row.contains("desc") || !row.at("desc").is_string()) continue;
+            const auto& name = row.at("desc").get_ref<const std::string&>();
+            const auto split = name.rfind('_');
+            if (split == std::string::npos) continue;
+            const auto category = name.substr(0, split);
+            if (category != score_name && std::ranges::find(names,category) == names.end()) continue;
+            unsigned level = 0;
+            const auto parsed = std::from_chars(name.data()+split+1,name.data()+name.size(),level);
+            const auto id = row.value("id",0u);
+            if (parsed.ec != std::errc{} || !level || !id) continue;
+            const auto [it, inserted] = series[category].emplace(level,id);
+            require(inserted || it->second == id);
+        }
+    }
+    if (!levels.is_array()) {
+        unsigned limit = 0;
+        for (const auto& row : read_json(excel / "PlayerLevelExcelConfigData.json"))
+            limit = std::max(limit,row.value("level",0u));
+        const auto& scores = series.at(score_name);
+        require(scores.contains(1) && limit >= scores.rbegin()->first);
+        levels = Json::array();
+        for (auto it = scores.begin(); it != scores.end(); ++it) {
+            const auto next = std::next(it);
+            const auto end = next == scores.end() ? limit : next->first - 1;
+            levels.push_back({{"id", levels.size()+1}, {"minPlayerLevel",it->first},
+                              {"maxPlayerLevel",end}, {"scorePreviewRewardId",it->second}});
+        }
+    }
+    Json rewards = Json::array();
+    for (const auto& level : levels) {
+        const auto tier = level.value("id", level.value("ID", 0u));
+        const auto score = level.value("scorePreviewRewardId", 0u);
+        if (!tier || !score) continue;
+        previews.insert(score);
+        Json tasks = Json::object();
+        const auto add = [&](unsigned id, unsigned preview) {
+            if (!id || !preview) return;
+            tasks[std::to_string(id)] = preview;
+            previews.insert(preview);
+        };
+        if (groups.is_array()) {
+            for (const auto& group : groups) {
+                const auto drops = group.find("dropVec");
+                if (drops != group.end() && drops->is_array() && tier <= drops->size())
+                    add(group.value("id", group.value("ID", 0u)), drops->at(tier-1).value("previewRewardId",0u));
+            }
+        } else {
+            unsigned id = 0;
+            for (const auto& name : names) add(++id,series.at(name).at(level.at("minPlayerLevel").get<unsigned>()));
+        }
+        rewards.push_back({{"min_player_level",level.value("minPlayerLevel",0u)},
+                           {"max_player_level",level.value("maxPlayerLevel",0u)},
+                           {"score_preview",score},{"task_previews",std::move(tasks)}});
+    }
+    return rewards;
+}
+
 static Json personal_line_presentation(const DeobfBundle& bundle) {
     const auto packet = bundle.packet_by_deobf.find("PersonalLineAllDataRsp");
     if (packet == bundle.packet_by_deobf.end()) return {{"reason","missing_personal_line_response"}};
@@ -1228,9 +1311,11 @@ static Json personal_line_presentation(const DeobfBundle& bundle) {
     return {{"row_source",role},{"accepted_rows",role == "ongoing_personal_line_list"}};
 }
 
-Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_dir, const fs::path& excel, const DeobfBundle& bundle,
+Json compile_extended_gameplay(const FightProps& props, const fs::path& workspace, const fs::path& data_dir, const fs::path& excel, const DeobfBundle& bundle,
                                const fs::path& out_dir,
-                               const Json& excel_tables, const GadgetInputs& inputs, const std::string& build, const Json& materials, const fs::path& metadata) {
+                               const Json& excel_tables, const GadgetInputs& inputs, const std::string& build,
+                               const Json& materials, const fs::path& metadata, const RewardTables& rewards) {
+    const auto& reward_previews = rewards.previews;
     auto collect_ids = [&](const char* fname, const char* key) -> std::vector<unsigned> {
         std::set<unsigned> out;
         const auto arr = read_json_optional(excel / fname);
@@ -1369,7 +1454,6 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
         }
     }
 
-    const auto strongbox_previews = read_json_optional(excel / "RewardPreviewExcelConfigData.json");
     const auto strongbox_display = read_json_optional(excel / "DisplayItemExcelConfigData.json");
     const auto strongbox_sets = read_json_optional(excel / "ReliquarySetExcelConfigData.json");
     const auto strongbox_pieces = read_json_optional(excel / "ReliquaryExcelConfigData.json");
@@ -1383,7 +1467,7 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
         }
         return index;
     };
-    const auto previews_by_id = index_by(strongbox_previews, "id");
+    const auto previews_by_id = index_by(reward_previews, "id");
     const auto display_by_id = index_by(strongbox_display, "id");
     const auto sets_by_id = index_by(strongbox_sets, "setId");
     const auto pieces_by_id = index_by(strongbox_pieces, "id");
@@ -1393,14 +1477,14 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
     }
     std::map<unsigned, Json> main_pools, affix_pools;
     for (const auto& row : strongbox_mains) {
-        const auto prop = prop_id_or_zero(row.value("propType", std::string()));
+        const auto prop = prop_id_or_zero(props, row.value("propType", std::string()));
         const auto depot = row.value("propDepotId", 0u);
         const auto id = row.value("id", 0u);
         const auto weight = row.value("weight", 1u);
         if (depot && id && prop && weight) main_pools[depot].push_back({id, prop, weight});
     }
     for (const auto& row : strongbox_affixes) {
-        const auto prop = prop_id_or_zero(row.value("propType", std::string()));
+        const auto prop = prop_id_or_zero(props, row.value("propType", std::string()));
         const auto depot = row.value("depotId", 0u);
         const auto id = row.value("id", 0u);
         const auto weight = row.value("weight", 1u);
@@ -1586,17 +1670,10 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
     }
     Json unresolved_daily_centers = Json::array();
     const auto& shared_daily = shared_input(workspace, "groups.json").at("daily");
-    const auto& gameplay = shared_input(workspace, "gameplay.json");
+    const auto& drop_rules = shared_input(workspace, "drops.json");
     Json daily_groups = Json::object();
     Json unresolved_daily_groups = Json::array();
     std::set<std::pair<unsigned, unsigned>> examined_daily_groups;
-    const auto daily_reward_table = [&](const char* name, const char* key) {
-        auto table = read_json_optional(excel / name);
-        if (!table.is_array()) table = gameplay.at(key);
-        return table;
-    };
-    const auto daily_reward_levels = daily_reward_table("DailyTaskLevelExcelConfigData.json", "daily_levels");
-    const auto daily_reward_groups = daily_reward_table("DailyTaskRewardExcelConfigData.json", "daily_rewards");
     const auto attendance_base = read_json_optional(excel / "DailyAttendanceBaseExcelConfigData.json");
     const auto daily_params = const_value_params(excel, "CONST_VALUE_DAILY_TASK_PARAM");
     Json daily_attendance;
@@ -1609,39 +1686,15 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
             daily_attendance = {{"resin_per_slot", resin}, {"points_per_slot", points}, {"slots", slots}};
         }
     }
-    if (daily_attendance.is_null()) {
-    }
     std::set<unsigned> daily_preview_ids;
-    Json daily_rewards = Json::array();
-    for (const auto& level : daily_reward_levels) {
-        const auto tier = level.value("id", level.value("ID", 0u));
-        const auto score = level.value("scorePreviewRewardId", 0u);
-        if (tier == 0 || score == 0) continue;
-        daily_preview_ids.insert(score);
-        Json task_previews = Json::object();
-        for (const auto& group : daily_reward_groups) {
-            const auto id = group.value("id", group.value("ID", 0u));
-            const auto drops = group.value("dropVec", Json::array());
-            if (id == 0 || !drops.is_array() || tier > drops.size()) continue;
-            const auto preview = drops[tier - 1].value("previewRewardId", 0u);
-            if (preview == 0) continue;
-            task_previews[std::to_string(id)] = preview;
-            daily_preview_ids.insert(preview);
-        }
-        daily_rewards.push_back({
-            {"min_player_level", level.value("minPlayerLevel", 0u)},
-            {"max_player_level", level.value("maxPlayerLevel", 0u)},
-            {"score_preview", score}, {"task_previews", std::move(task_previews)},
-        });
-    }
+    auto daily_rewards = compile_daily_rewards(excel, drop_rules.at("commissions"), reward_previews, daily_preview_ids);
     Json daily_reward_previews = Json::object();
-    for (const auto& preview : read_json_optional(excel / "RewardPreviewExcelConfigData.json")) {
-        const auto id = preview.value("id", 0u);
-        if (daily_preview_ids.contains(id)) {
-            daily_reward_previews[std::to_string(id)] = preview.value("previewItems", Json::array());
-            daily_preview_ids.erase(id);
-        }
-    }
+    std::erase_if(daily_preview_ids, [&](unsigned id) {
+        const auto it = previews_by_id.find(id);
+        if (it == previews_by_id.end()) return false;
+        daily_reward_previews[std::to_string(id)] = it->second->value("previewItems", Json::array());
+        return true;
+    });
     if (const auto dt = read_json_optional(excel / "DailyTaskExcelConfigData.json"); dt.is_array()) {
         std::set<unsigned> task_ids;
         for (const auto& r : dt) {
@@ -1791,7 +1844,7 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
 
     Json gacha_banners = Json::array();
     const auto schedules = read_json_optional(data_dir / "GachaSchedules.json");
-    const auto& ordinary_gacha = gameplay.at("gacha");
+    const auto ordinary_gacha = banner_schedule(drop_rules.at("banners"), build, excel, materials, rewards);
     auto featured = featured_catalog(workspace,excel,build,materials,ordinary_gacha.at("tabs"));
     std::set<std::string> ordinary_gacha_prefabs;
     std::set<std::string> ordinary_gacha_previews;
@@ -1851,8 +1904,7 @@ Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_d
             const auto& picks=featured.at("by_type");
             if (auto it=picks.find(std::to_string(gacha_type));it!=picks.end())
                 five_stars=it->get<std::vector<unsigned>>();
-            const bool uses_standard_pool = gacha_type == 200;
-            const unsigned cost_item = t.value("cost_item", release ? 0u : uses_standard_pool ? 224u : 223u);
+            const unsigned cost_item = t.value("cost_item", 0u);
             const auto flag = t.find("gacha_flag");
             const bool has_flag = flag != t.end() && flag->is_boolean();
             const bool uses_chronicle_ui = gacha_type == 500 || !chronicle_five_stars.empty();
@@ -2187,14 +2239,19 @@ std::vector<std::future<void>> ResourceInputs::release_catalog_inputs() {
     jobs.push_back(gadgets.release_files());
     jobs.push_back(release_input(texts));
     jobs.push_back(release_input(materials));
+    jobs.push_back(release_input(rewards));
     return jobs;
 }
 
 ResourceInputs::ResourceInputs(const fs::path& root)
     : gadgets(root),
       materials(std::async(std::launch::async, [data = resource_data_directory(root)] {
-
           return read_json(data / "_ExcelBinOutput/MaterialExcelConfigData.json");
+      }).share()),
+      rewards(std::async(std::launch::deferred, [this, data = resource_data_directory(root)] {
+          auto directory = data.parent_path() / "TextMap";
+          if (!fs::is_directory(directory)) directory = data / "TextMap";
+          return load_rewards(data / "_ExcelBinOutput", materials.get(), EnglishText(*texts,directory));
       }).share()),
       texts(std::make_unique<TextMaps>(resource_data_directory(root).parent_path() / "TextMap")),
       encounters(read_encounter_files(resource_data_directory(root))) {}
@@ -2273,6 +2330,120 @@ Json compile_encounter_resources(const std::string& build, const fs::path& resou
     return result;
 }
 
+static Json boss_flowers(const fs::path& workspace, const fs::path& excel, const Json& placements,
+                         const Json& gadgets, const RewardTables& rewards, const EnglishText& english) {
+    const auto& anchors = shared_input(workspace, "groups.json").at("anchors");
+    const auto& policy = shared_input(workspace, "drops.json").at("boss_rewards");
+    std::set<unsigned> prefabs;
+    for (const auto& row : gadgets)
+        if (row.value("type","") == "Chest" && row.value("jsonName","") == "SceneObj_Chest_Flora" &&
+            english.shop_label(std::to_string(row.value("interactNameTextMapHash",0ULL))) == "Touch the Trounce Blossom")
+            prefabs.insert(row.at("id").get<unsigned>());
+    require(prefabs.size() == 1);
+    const unsigned gadget = *prefabs.begin();
+    std::map<std::string, std::set<unsigned>> monsters, plain;
+    for (const auto& row : read_json(excel / "MonsterExcelConfigData.json")) {
+        const auto name = row.value("monsterName","");
+        if (name.empty()) continue;
+        const unsigned id = row.at("id");
+        monsters[name].insert(id);
+        if (!row.contains("affix") || row.at("affix").empty()) plain[name].insert(id);
+    }
+    const auto& objects = rewards.objects;
+    const auto& chests = objects.chests;
+    const auto& groups = objects.chest_groups;
+    std::map<unsigned,std::set<unsigned>> bosses;
+    const auto design = excel.parent_path() / "_BinOutput/LevelDesign";
+    for (const auto& file : fs::directory_iterator(design / "Monsters")) {
+        if (file.path().extension() != ".json") continue;
+        for (const auto& list : read_json(file.path())) {
+            if (!list.is_array()) continue;
+            for (const auto& row : list) {
+                if (!row.is_object() || !row.value("billboardHpBarStyle","").starts_with("Boss")) continue;
+                const auto group = row.value("groupId",0u), config = row.value("mapInstId",0u);
+                if (config && chests.contains(group)) bosses[group].insert(config);
+            }
+        }
+    }
+    std::map<unsigned,std::set<unsigned>> by_model;
+    for (const auto& [group,models] : rewards.group_models)
+        for (auto model : models) by_model[model].insert(group);
+    std::map<unsigned,std::set<unsigned>> spawned;
+    for (const auto& row : placements.at("placements")) {
+        if (row.value("kind","") != "monster") continue;
+        const unsigned group = row.at("group");
+        if (!chests.contains(group)) continue;
+        const unsigned model = row.at("id"), config = row.at("config");
+        spawned[group].insert(config);
+        by_model[model].insert(group);
+    }
+    std::map<unsigned, size_t> offsets;
+    Json field = Json::array(), weekly = Json::array();
+    for (auto row : anchors.at("field_bosses")) {
+        const auto& worlds = objects.worlds.at(row.at("world").get<std::string>());
+        require(worlds.size() == 1);
+        const auto scene = *worlds.begin();
+        const auto& name = row.at("monster").get_ref<const std::string&>();
+        std::set<unsigned> choices;
+        for (const auto id : monsters.at(name))
+            for (const auto group : by_model[id])
+                if (groups.at(scene).contains(group)) choices.insert(group);
+        if (choices.empty()) {
+            for (const auto group : groups.at(scene)) if (bosses.contains(group)) choices.insert(group);
+        }
+        require(choices.size() == 1);
+        const auto group = *choices.begin();
+        const auto& slots = chests.at(group);
+        const auto& configs = spawned[group].size() == slots.size() ? spawned[group] : bosses.at(group);
+        const auto offset = offsets[group]++;
+        require(offset < slots.size() && configs.size() == slots.size());
+        row.erase("monster");
+        row.erase("world");
+        row["scene"] = scene;
+        row["group"] = group;
+        row["config"] = *std::next(slots.begin(),offset);
+        row["monster_config"] = *std::next(configs.begin(),offset);
+        row["gadget"] = gadget;
+        row["lifetime"] = policy.at("field_lifetime");
+        expand_rotation(row);
+        field.push_back(std::move(row));
+    }
+    std::set<unsigned> assigned;
+    for (const auto& spec : anchors.at("weekly_bosses")) {
+        const auto name = spec.at("scene").get<std::string>();
+        const bool world = objects.worlds.contains(name);
+        const auto& candidates = (world ? objects.worlds : objects.dungeons).at(name);
+        unsigned scene = 0;
+        for (const auto id : candidates) {
+            if (assigned.contains(id)) continue;
+            if (spec.contains("level") ? spec.at("level") != objects.levels.at(id) :
+                !world && !rewards.dungeon_models.contains(id)) continue;
+            scene = id;
+            break;
+        }
+        require(scene && assigned.insert(scene).second);
+        unsigned group = 0, model = 0;
+        if (spec.contains("monster")) {
+            const auto& matches = plain.at(spec.at("monster").get<std::string>());
+            require(matches.size() == 1);
+            model = *matches.begin();
+            for (const auto id : by_model[model])
+                if (groups.contains(scene) && groups.at(scene).contains(id)) { require(!group); group = id; }
+        }
+        if (!group) {
+            const auto found = groups.find(scene);
+            if (found != groups.end() && found->second.size() == 1) group = *found->second.begin();
+            else group = 200000000u + scene * 1000u + 1;
+        }
+        Json row = {{"scene",scene},{"group",group},{"drop_tag",spec.at("drop_tag")},
+                    {"gadget",gadget},{"resin",policy.at("weekly_resin")},
+                    {"lifetime",spec.value("lifetime",policy.at("weekly_lifetime").get<unsigned>())}};
+        if (model) row["monster_model"] = model;
+        weekly.push_back(std::move(row));
+    }
+    return {{"field",std::move(field)},{"weekly",std::move(weekly)}};
+}
+
 bool compile_field_drops(const fs::path& workspace, const fs::path& resources_root, const fs::path& excel,
                          const DeobfBundle& bundle, ProfilePlacements& output, const ResourceInputs& inputs) {
     auto& placements = output.rows;
@@ -2347,6 +2518,10 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
     const auto experience = experience_items.size() == 1 ? *experience_items.begin() : 0u;
     placements["character_exp_item"] = experience;
     placements["direct_virtual_reward_items"] = direct_virtual_items;
+    const auto& rewards = inputs.rewards.get();
+    auto text_dir = excel.parent_path().parent_path() / "TextMap";
+    if (!fs::is_directory(text_dir)) text_dir = excel.parent_path() / "TextMap";
+    output.flowers = boss_flowers(workspace, excel, placements, inputs.gadgets.rows(), rewards, EnglishText(*inputs.texts,text_dir));
     if (gadgets.empty()) {
         return false;
     }
@@ -2453,10 +2628,10 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
         if (!tag.empty() && level && drop)
             chest_level_tables[tag].emplace(level, std::pair{drop, row.value("dropCount", 0u)});
     }
-    const auto& scene_interactables = shared_input(workspace, "gameplay.json").at("interactables");
+    const auto& weekly = output.flowers.at("weekly");
     std::map<std::tuple<unsigned, unsigned, unsigned>, std::set<std::string>> boss_drop_tags;
-    for (const auto& chest : scene_interactables.at("boss_chests")) {
-        if (auto tag = chest.value("drop_tag", std::string{}); !tag.empty() && chest.value("take_num", 0u) > 1)
+    for (const auto& chest : output.flowers.at("field")) {
+        if (auto tag = chest.value("drop_tag", std::string{}); !tag.empty())
             boss_drop_tags[{chest.at("scene"), chest.at("group"), chest.at("monster_config")}].insert(std::move(tag));
     }
     using MaterialKind = std::tuple<unsigned, std::string, bool>;
@@ -2482,29 +2657,18 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
         if (row.value("displayType", std::string{}) == "RELIQUARY_ITEM")
             display_sets.emplace(row.at("id").get<unsigned>(), std::pair{row.value("rankLevel", 0u), row.value("param", 0u)});
     }
-    std::map<unsigned, unsigned> boss_costs;
-    std::map<std::pair<unsigned, unsigned>, std::set<unsigned>> previews_by_boss;
-    for (const auto& row : boss_investigation_rewards(excel, materials)) {
-        const auto preview = row.value("rewardPreviewId", 0u), cost = row.value("resinCost", 0u);
-        if (row.value("monsterCategory", std::string{}) != "Boss" || !preview || !cost) continue;
-        boss_costs.emplace(preview, cost);
-        for (const auto group : row.value("groupIdList", std::vector<unsigned>{}))
-            for (const auto model : row.value("monsterIdList", std::vector<unsigned>{}))
-                previews_by_boss[{group, model}].insert(preview);
-    }
+    auto boss_costs = rewards.costs;
+    const auto& previews_by_boss = rewards.previews_by_boss;
     std::map<unsigned, std::vector<Json>> dungeon_bosses;
-    const auto dungeon_excel = read_json_optional(excel / "DungeonExcelConfigData.json");
-    std::set<unsigned> dungeon_scenes;
-    for (const auto& row : dungeon_excel)
-        if (row.value("type", std::string{}) == "DUNGEON_BOSS")
-            dungeon_scenes.insert(row.value("sceneId", 0u));
     using WeeklyFlower = std::tuple<unsigned, unsigned, unsigned>;
     std::set<WeeklyFlower> weekly_prefabs;
     std::map<unsigned, std::set<WeeklyFlower>> weekly_prefabs_by_scene;
-    for (const auto& row : scene_interactables.at("boss_chests")) {
+    std::map<unsigned, std::set<unsigned>> weekly_models;
+    for (const auto& row : weekly) {
         const auto scene = row.value("scene", 0u);
-        if (dungeon_scenes.contains(scene) && row.value("take_num", 0u) == 1
-            && row.value("resin", 0u) && row.value("lifetime", 0u)) {
+        if (!rewards.dungeon_models.contains(scene)) continue;
+        if (const auto model = rewards.weekly_model(row)) weekly_models[scene].insert(model);
+        if (row.value("resin", 0u) && row.value("lifetime", 0u)) {
             const WeeklyFlower flower{row.at("gadget"), row.at("resin"), row.at("lifetime")};
             weekly_prefabs.insert(flower);
             weekly_prefabs_by_scene[scene].insert(flower);
@@ -2512,8 +2676,7 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
     }
     Json dungeon_boss_output = Json::array();
     {
-        for (const auto& row : dungeon_excel) {
-            if (row.value("type", std::string{}) != "DUNGEON_BOSS") continue;
+        for (const auto& row : rewards.dungeons) {
             const auto scene = row.value("sceneId", 0u), preview = row.value("passRewardPreviewID", 0u);
             const auto group = row.value("serialId", 0u), level = row.value("showLevel", 0u);
             if (!scene || !preview || !group || !level) continue;
@@ -2524,10 +2687,8 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
             }
             const auto [gadget, resin, lifetime] = *flowers.begin();
             auto models = row.value("previewMonsterList", std::set<unsigned>{});
-            for (const auto& chest : scene_interactables.at("boss_chests")) {
-                if (chest.at("scene") == scene && chest.value("take_num", 0u) == 1 && chest.value("monster_model", 0u))
-                    models.insert(chest.at("monster_model").get<unsigned>());
-            }
+            if (const auto it = weekly_models.find(scene); it != weekly_models.end())
+                models.insert(it->second.begin(), it->second.end());
             if (models.empty()) continue;
             boss_costs.emplace(preview, resin);
             Json boss = {{"scene", scene}, {"level", level}, {"dungeon", row.at("id")}, {"models", models},
@@ -2539,7 +2700,7 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
     }
     placements["dungeon_boss_rewards"] = std::move(dungeon_boss_output);
     std::map<unsigned, BossPreview> boss_previews;
-    for (const auto& row : read_json_optional(excel / "RewardPreviewExcelConfigData.json")) {
+    for (const auto& row : rewards.previews) {
         const auto preview = row.value("id", 0u);
         if (!boss_costs.contains(preview)) continue;
         auto& target = boss_previews[preview];
@@ -2576,12 +2737,11 @@ bool compile_field_drops(const fs::path& workspace, const fs::path& resources_ro
         }
     }
     std::map<unsigned, Json> native_boss_rules;
-    for (const auto& chest : scene_interactables.at("boss_chests")) {
-        if (chest.value("take_num", 0u) != 1) continue;
+    for (const auto& chest : weekly) {
         const auto drops = chest_level_tables.find(chest.value("drop_tag", std::string{}));
         if (drops == chest_level_tables.end()) continue;
         std::set<unsigned> previews;
-        if (auto wolf = previews_by_boss.find({chest.at("group"), chest.value("monster_model", 0u)});
+        if (auto wolf = previews_by_boss.find({chest.at("group"), rewards.weekly_model(chest)});
             wolf != previews_by_boss.end()) previews.insert(wolf->second.begin(), wolf->second.end());
         if (const auto dungeon = dungeon_bosses.find(chest.at("scene").get<unsigned>()); dungeon != dungeon_bosses.end())
             for (const auto& boss : dungeon->second) previews.insert(boss.at("preview").get<unsigned>());
@@ -2795,6 +2955,7 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
     const fs::path excel = data_dir / "_ExcelBinOutput";
     require(fs::is_directory(excel));
 
+    const auto props = fight_prop_map(bundle);
     ProfileCatalogs catalogs;
     auto& summary = catalogs.summary;
     summary["source_root"] = root.string();
@@ -2882,13 +3043,13 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
                 const auto av_doc = read_json(out_resources_dir / "avatars.json");
                 part["avatars"] = {{"count", av_doc.contains("rows") ? av_doc.at("rows").size() : 0u}};
             }
-            part["avatar_promotions"] = compile_avatar_promotions(excel, out_resources_dir);
-            part["weapons"] = compile_weapons(excel, out_resources_dir);
+            part["avatar_promotions"] = compile_avatar_promotions(props, excel, out_resources_dir);
+            part["weapons"] = compile_weapons(props, excel, out_resources_dir);
             part["bootstrap"] = compile_bootstrap(build, data_dir, out_resources_dir, combat_defaults);
         },
         [&](Json& part) {
             part["items"] = compile_items(data_dir, excel, out_resources_dir, inputs.materials.get(), texts);
-            part["artifacts"] = compile_artifacts(excel, out_resources_dir);
+            part["artifacts"] = compile_artifacts(props, excel, out_resources_dir);
         },
         [&](Json& part) {
             const EnglishText english(texts, data_dir.parent_path() / "TextMap");
@@ -2903,9 +3064,11 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
             part["snezhnaya_content"] = compile_snezhnaya_content(
                 data_dir, excel, out_resources_dir, inputs.materials.get(), excel_tables);
 
-            part["scene_gadgets"] = compile_scene_gadgets(workspace, data_dir, out_resources_dir, gadgets, inputs.materials.get(), metadata);
-            part["extended_gameplay"] = compile_extended_gameplay(
-                workspace, data_dir, excel, bundle, out_resources_dir, excel_tables, gadgets, build, inputs.materials.get(), metadata);
+            part["scene_gadgets"] = compile_scene_gadgets(workspace, data_dir, out_resources_dir, gadgets,
+                                                         inputs.materials.get(), metadata, inputs.rewards.get().objects);
+            part["extended_gameplay"] = compile_extended_gameplay(props,
+                workspace, data_dir, excel, bundle, out_resources_dir, excel_tables, gadgets, build,
+                inputs.materials.get(), metadata, inputs.rewards.get());
         },
         [&](Json& part) {
             part["ore_mining"] = compile_ore_mining(data_dir, excel, out_resources_dir, gadgets);
@@ -2913,7 +3076,7 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
         },
         [&](Json& part) {
             part["special_energy_and_stamina"] = compile_special_energy_and_stamina(workspace, data_dir, out_resources_dir);
-            part["equipment_combat_passives"] = compile_equipment_combat_passives(data_dir, out_resources_dir);
+            part["equipment_combat_passives"] = compile_equipment_combat_passives(props, data_dir, out_resources_dir);
             part["artifact_recommends"] = compile_artifact_recommends(data_dir, excel, out_resources_dir, texts);
         },
         [&](Json& part) {
@@ -2924,7 +3087,7 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
             part["battle_pass"] = compile_battle_pass(excel, out_resources_dir);
             part["anecdotes"] = compile_anecdotes(excel, out_resources_dir);
             part["reputation"] = compile_reputation(data_dir, out_resources_dir);
-            part["expeditions"] = compile_expeditions(excel, out_resources_dir);
+            part["expeditions"] = compile_expeditions(excel, out_resources_dir, inputs.rewards.get().previews);
             part["consumables"] = compile_consumables(inputs.materials.get(), out_resources_dir);
             part["fetter_rewards"] = compile_fetter_rewards(excel, out_resources_dir);
             part["phlogiston"] = compile_phlogiston(data_dir, out_resources_dir, gadgets);
@@ -2945,12 +3108,333 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
     return catalogs;
 }
 
+static Json npc_reference(const fs::path& workspace, const fs::path& previous, const std::string& build) {
+    auto current = read_json_optional(previous / "resources/core-profile.json");
+    if (current.contains("npc_catalog")) return current;
+    for (auto& [version, dirs] : resource_history(workspace, build)) {
+        std::ranges::sort(dirs);
+        for (const auto& dir : dirs) {
+            auto prior = read_json_optional(dir / "core-profile.json");
+            if (!prior.contains("npc_catalog")) continue;
+            prior["npcs"] = Json::array();
+            return prior;
+        }
+    }
+    return nullptr;
+}
+
+static Json compile_core_profile(const fs::path& data, const Json& prior, const Json& cosmetics, const FightProps& props) {
+    const auto excel = data / "_ExcelBinOutput", bin = data / "_BinOutput";
+    Json result;
+    std::set<unsigned> ids, known;
+    for (const auto& row : read_json(excel / "NpcExcelConfigData.json"))
+        if (const auto id = row.value("id", 0u)) ids.insert(id);
+    require(!ids.empty());
+    if (prior.is_object() && prior.contains("npc_catalog")) {
+        known = prior.at("npc_catalog").get<std::set<unsigned>>();
+        for (const auto& id : prior.at("npcs")) known.erase(id.get<unsigned>());
+    } else {
+        for (const auto& row : read_json_optional(data / "Server/NpcExcelConfigData.json"))
+            if (const auto id = row.value("id",0u)) known.insert(id);
+        if (known.empty()) known = ids;
+    }
+    std::vector<unsigned> added;
+    std::ranges::set_difference(ids,known,std::back_inserter(added));
+    result["npc_catalog"] = ids;
+    result["npcs"] = std::move(added);
+    constexpr std::string_view prefix = "FIGHT_PROP_";
+    for (const auto& [key,id] : props)
+        if (id && key.starts_with(prefix)) result["props"][key.substr(prefix.size())] = id;
+
+    const auto ornaments = read_json(excel / "AvatarOrnamentExcelConfigData.json");
+    for (const auto& row : ornaments) {
+        if (!std::ranges::any_of(row, [](const Json& field) {
+            return field.is_string() && field.get_ref<const std::string&>().ends_with("OrnamentM_Special_Alpha");
+        })) continue;
+        const unsigned slot = row.at("groupID");
+        const unsigned normal = cosmetics.at("ornament_defaults").at(std::to_string(slot));
+        const auto& slots = cosmetics.at("ornament_slots");
+        unsigned special = 0, item = 0;
+        for (const auto& field : row) {
+            if (!field.is_number_unsigned() || field.get<uint64_t>() > UINT32_MAX) continue;
+            const auto id = field.get<unsigned>();
+            const auto key = std::to_string(id);
+            if (id != normal && slots.contains(key) && slots.at(key).at(1) == slot) {
+                require(!special);
+                special = id;
+            }
+        }
+        for (const auto& cond : row.at("unlockCond")) {
+            if (cond.at("type") != "ITEM_COUNT_GREATER_EQUAL") continue;
+            require(!item);
+            item = std::stoul(cond.at("param").at(0).get<std::string>());
+        }
+        require(item && special && normal && !result.contains("ornament"));
+        result["ornament"] = {{"normal",normal},{"special",special},{"item",item},
+            {"avatar",slots.at(std::to_string(special)).at(0)}};
+    }
+    require(result.contains("ornament"));
+
+    auto& aq = result["aq"];
+    std::map<unsigned,std::map<std::string,unsigned>> tags;
+    std::map<unsigned,std::string> types;
+    for (const auto& row : read_json(excel / "SceneTagConfigData.json")) {
+        const auto name = row.value("sceneTagName", std::string{});
+        if (name != "SLT" && name != "SLT72" && name != "SLT72_Std") continue;
+        const unsigned scene = row.at("sceneId");
+        tags[scene][name] = row.at("id");
+        types[scene] = row.at("sceneTagType");
+    }
+    for (const auto& [scene, entries] : tags) {
+        if (entries.size() != 3) continue;
+        const auto type = types.at(scene);
+        if (type != "SCENE_TAG_TYPE_SOURCE_ONLY" && type != "SCENE_TAG_TYPE_MIRROR") continue;
+        const auto key = type == "SCENE_TAG_TYPE_SOURCE_ONLY" ? "source" : "mirror";
+        require(!aq.contains(key));
+        aq[key] = {{"scene",scene},{"tags",{entries.at("SLT"),entries.at("SLT72"),entries.at("SLT72_Std")}}};
+    }
+    const unsigned source = aq.at("source").at("scene"), mirror = aq.at("mirror").at("scene");
+    require(source && mirror && source != mirror);
+    std::map<unsigned, Json> stories;
+    std::array<const Json*, 12> steps{};
+    const auto select = [&](unsigned slot, const Json& sub) {
+        require(!steps.at(slot) || steps[slot] == &sub);
+        steps[slot] = &sub;
+    };
+    const auto has = [](const Json& sub, const char* op, const std::string& first = {}, const std::string& second = {}) {
+        if (!sub.contains("finishExec")) return false;
+        for (const auto& action : sub.at("finishExec")) {
+            if (action.value("type", "") != op) continue;
+            if (first.empty()) return true;
+            if (!action.contains("param")) continue;
+            const auto& params = action.at("param");
+            if (!params.empty() && params[0] == first && (second.empty() || (params.size() > 1 && params[1] == second)))
+                return true;
+        }
+        return false;
+    };
+    const auto& source_tags = aq.at("source").at("tags");
+    const auto world = std::to_string(source), reflected = std::to_string(mirror);
+    const auto base_tag = source_tags.at(0).dump(), active_tag = source_tags.at(1).dump();
+    for (const auto& row : read_json(excel / "MainQuestExcelConfigData.json")) {
+        if (row.value("type", "") != "AQ") continue;
+        const unsigned id = row.at("id");
+        const auto file = bin / "Quest" / (std::to_string(id) + ".json");
+        if (!fs::is_regular_file(file)) continue;
+        auto doc = read_json(file);
+        if (!doc.contains("subQuests")) continue;
+        auto& subs = stories[id] = std::move(doc.at("subQuests"));
+        for (const auto& sub : subs) {
+            if (has(sub,"QUEST_EXEC_ADD_SCENE_TAG",world,base_tag)) {
+                if (has(sub,"QUEST_EXEC_DEL_SCENE_TAG",world,active_tag)) select(3,sub);
+                else if (has(sub,"QUEST_EXEC_SET_QUEST_GLOBAL_VAR")) select(0,sub);
+            }
+            if (has(sub,"QUEST_EXEC_ADD_SCENE_TAG",world,active_tag)
+                && has(sub,"QUEST_EXEC_REFRESH_GROUP_SUITE",world)) select(1,sub);
+            if (has(sub,"QUEST_EXEC_ACTIVATE_PERSISTENT_DUNGEON_SCENE",reflected)
+                && has(sub,"QUEST_EXEC_BEGIN_HOLY_SOIL")) select(8,sub);
+            if (has(sub,"QUEST_EXEC_CLEAR_PERSISTENT_DUNGEON_SCENE",reflected)
+                && has(sub,"QUEST_EXEC_FINISH_HOLY_SOIL")) select(9,sub);
+            if (has(sub,"QUEST_EXEC_UNLOCK_POINT",world) && has(sub,"QUEST_EXEC_SET_QUEST_GLOBAL_VAR")
+                && sub.contains("guide") && sub.at("guide").contains("param")) {
+                for (const auto& point : sub.at("guide").at("param"))
+                    if (point.is_string() && point.get_ref<const std::string&>().starts_with("["+reflected+"_")) select(7,sub);
+            }
+        }
+    }
+    for (auto i : {0,1,3,7,8,9}) require(steps[i]);
+    const auto follows = [](const Json& sub, const Json& parent) {
+        if (!sub.contains("finishCond")) return false;
+        for (const auto& cond : sub.at("finishCond"))
+            if (cond.value("type","") == "QUEST_CONTENT_QUEST_STATE_EQUAL" &&
+                cond.at("param").at(0) == parent.at("subId")) return true;
+        return false;
+    };
+    const auto next_step = [&](const Json& subs, const Json& sub, unsigned slot) {
+        const Json* next = nullptr;
+        for (const auto& other : subs)
+            if (other.at("order") > sub.at("order") && (!next || other.at("order") < next->at("order"))) next = &other;
+        require(next);
+        select(slot,*next);
+    };
+    std::vector<const Json*> removed;
+    for (const auto& [id,subs] : stories) for (const auto& sub : subs) {
+        if (&sub == steps[3]) next_step(subs, sub, 6);
+        if (!has(sub,"QUEST_EXEC_CHANGE_MAP_AREA_STATE")) continue;
+        if (follows(sub,*steps[1])) select(2,sub);
+        if (follows(sub,*steps[3])) removed.push_back(&sub);
+    }
+    require(steps[2] && steps[6] && removed.size() == 2);
+    std::ranges::sort(removed, [](const Json* a, const Json* b){return a->at("order") < b->at("order");});
+    select(4,*removed[0]);
+    select(5,*removed[1]);
+    for (const auto& [id,subs] : stories) for (const auto& sub : subs) {
+        if (!follows(sub,*steps[6])) continue;
+        select(10,sub);
+        next_step(subs,sub,11);
+    }
+    std::map<unsigned,std::array<bool,2>> areas;
+    for (size_t slot = 0; slot < steps.size(); ++slot) {
+        require(steps[slot]);
+        const auto& quest = *steps[slot];
+        aq["quests"].push_back(quest.at("subId"));
+        if (!quest.contains("finishExec")) continue;
+        for (const auto& action : quest.at("finishExec")) {
+            if ((slot == 0 || slot == 7) && action.at("type") == "QUEST_EXEC_SET_QUEST_GLOBAL_VAR") {
+                std::istringstream vars(action.at("param").at(0).get<std::string>());
+                for (std::string key; std::getline(vars,key,',');) aq["globals"].push_back(std::stoul(key));
+            }
+            if (action.at("type") == "QUEST_EXEC_CHANGE_MAP_AREA_STATE") {
+                const auto& params = action.at("param");
+                const unsigned id = std::stoul(params.at(0).get<std::string>());
+                const unsigned state = std::stoul(params.at(1).get<std::string>());
+                require(id && state <= 1);
+                if (slot >= 10) aq["cleanup"].push_back({id,state});
+                if (slot >= 2 && slot <= 5) areas[id][slot != 2] = state;
+            }
+            if (slot != 1 || action.at("type") != "QUEST_EXEC_REFRESH_GROUP_SUITE") continue;
+            const auto& params = action.at("param");
+            if (params.at(0) != std::to_string(source)) continue;
+            std::istringstream input(params.at(1).get<std::string>());
+            std::string entry;
+            while (std::getline(input, entry, ';')) {
+                unsigned id, suite;
+                char comma;
+                std::istringstream pair(entry);
+                require((pair >> id >> comma >> suite) && comma == ',' && pair.eof() && id && suite);
+                aq["groups"].push_back({id,suite});
+            }
+        }
+    }
+    require(aq.at("quests").size() == 12 && !aq.at("groups").empty());
+    for (const auto& [id,states] : areas) aq["areas"].push_back({id,states[0],states[1]});
+    require(!aq.at("areas").empty() && !aq.at("cleanup").empty());
+    require(aq.at("globals").size() == 3);
+
+    auto& arena = result["arena"];
+    for (const auto& row : read_json(excel / "DungeonExcelConfigData.json")) {
+        if (row.value("entryPicPath","") != "UI_DungeonPic_MetatronBoss" || row.at("type") != "DUNGEON_PLOT") continue;
+        require(!arena.contains("scene"));
+        arena["scene"] = row.at("sceneId");
+        arena["dungeon"] = row.at("id");
+    }
+    require(arena.contains("scene"));
+    const auto temp = bin / "Ability/Temp";
+    const auto monster = read_json(temp / "MonsterAbilities/ConfigAbility_Monster_Metatron_S01.json");
+    const auto gadget = read_json(temp / "GadgetAbilities/ConfigAbility_Dungeon_V7_3_TianliBoss.json");
+    using Point = std::array<float,3>;
+    auto point = [](const Json& row) -> Point {
+        const std::string prefix = row.contains("_x") ? "_" : "";
+        return {row.at(prefix+"x"),row.at(prefix+"y"),row.at(prefix+"z")};
+    };
+    std::map<std::string,Point> positions;
+    auto root = data.parent_path() / "Lua/Quest/Share";
+    if (!fs::is_directory(root)) root = data / "Lua/Quest/Share";
+    const std::string marker = "["+std::to_string(arena.at("scene").get<unsigned>())+"_";
+    std::string main;
+    for (const auto& [quest,subs] : stories) {
+        const auto id = std::to_string(quest);
+        std::ifstream file(root / ("Q"+id+"ShareConfig.lua"));
+        for (std::string line; std::getline(file, line);) {
+            if (line.find(marker) == std::string::npos || line.find("pos = ") == std::string::npos) continue;
+            require(main.empty());
+            main = id;
+            break;
+        }
+    }
+    require(!main.empty());
+    for (const auto& sub : stories.at(std::stoul(main))) {
+        if (!sub.contains("finishCond")) continue;
+        for (const auto& cond : sub.at("finishCond")) {
+            if (cond.at("type") != "QUEST_CONTENT_PRESENT_AT_SPECIFIC_SCENE" ||
+                cond.at("param").at(0) != arena.at("scene")) continue;
+            auto guide = sub.at("guide").at("param").at(0).get<std::string>();
+            require(guide.starts_with("[") && !arena.contains("entry_quest"));
+            const unsigned scene = std::stoul(guide.substr(1));
+            const auto points = read_json(bin / "Scene/Point" / ("scene"+std::to_string(scene)+"_point.json"));
+            for (const auto& [id, entry] : points.at("points").items()) {
+                if (!entry.contains("dungeonIds")) continue;
+                const auto& ids = entry.at("dungeonIds");
+                if (std::ranges::find(ids,arena.at("dungeon")) == ids.end()) continue;
+                require(!arena.contains("entrance"));
+                arena["entry_quest"] = sub.at("subId");
+                arena["entrance"] = {scene, std::stoul(id)};
+                arena["gate"] = {entry.at("gadgetId"),point(entry.at("pos"))};
+            }
+        }
+    }
+    require(arena.contains("entrance"));
+    std::ifstream share(root / ("Q"+main+"ShareConfig.lua"));
+    std::map<unsigned,std::array<Point,2>> transfers;
+    for (std::string line; std::getline(share,line);) {
+        auto start = line.find(marker);
+        if (start == std::string::npos || line.find("pos = ") == std::string::npos) continue;
+        auto end = line.find(']', start);
+        require(end != std::string::npos);
+        auto token = line.substr(start+marker.size(), end-start-marker.size());
+        std::replace(token.begin(),token.end(),',',' ');
+        std::istringstream input(token);
+        unsigned id;
+        char colon;
+        Point pos{}, rot{};
+        require((input >> id >> colon >> pos[0] >> pos[1] >> pos[2]) && colon == ':');
+        if (!(input >> rot[0] >> rot[1] >> rot[2])) continue;
+        const std::array<Point,2> target{pos,rot};
+        require(transfers.emplace(id,target).first->second == target);
+    }
+    arena["opening"] = transfers.at(1);
+    arena["final_phase"] = transfers.at(2);
+    for (const auto& ability : monster) {
+        const auto& config = ability.at("Default");
+        if (!config.contains("onAdded")) continue;
+        for (const auto& action : config.at("onAdded")) {
+            const auto name = action.value("key","");
+            if (!name.starts_with("_MONSTER_METATRON_S01_") || !name.ends_with("_POS_")
+                || !action.contains("born") || !action.at("born").contains("offset")) continue;
+            const auto value = point(action.at("born").at("offset"));
+            require(positions.emplace(name, value).first->second == value);
+        }
+    }
+    auto target = [&](const Json& abilities, const std::string& modifier, bool camera = false) {
+        std::set<Point> matches;
+        auto visit = [&](auto&& self, const Json& row) -> void {
+            if (!row.is_structured()) return;
+            if (camera && row.contains("_x") && row.contains("_y") && row.contains("_z"))
+                matches.insert(point(row));
+            if (!camera && row.contains("worldPos")) matches.insert(point(row.at("worldPos")));
+            for (const auto& child : row) self(self,child);
+        };
+        for (const auto& ability : abilities) {
+            const auto& config = ability.at("Default");
+            if (!config.contains("modifiers")) continue;
+            const auto& mods = config.at("modifiers");
+            if (mods.contains(modifier)) visit(visit,mods.at(modifier));
+        }
+        require(matches.size() == 1);
+        return *matches.begin();
+    };
+    for (const std::string zone : {"Life","Death","Eon","Eonothem","Stage1"}) {
+        std::string prefix = "_MONSTER_METATRON_S01_";
+        if (zone != "Stage1") {
+            for (unsigned char ch : zone) prefix += static_cast<char>(std::toupper(ch));
+            prefix += "_";
+            arena["blink"].push_back(positions.at(prefix+"BLINK_POS_"));
+        }
+        arena["zones"].push_back({target(monster,"Monster_Metatron_S01_Avatar_Transmit_"+zone),
+            positions.at(prefix+"CENTER_POS_")});
+    }
+    arena["rip"] = target(monster,"Monster_Metatron_S01_RipSpace_TriggerCameraEffectTimer");
+    arena["stage"] = target(gadget,"SpaceStage_Enter_Effect");
+    arena["camera"] = target(gadget,"UNIQUE_SpaceStage_Camera",true);
+    return result;
+}
 Json compile_profile_resources(const fs::path& workspace, const fs::path& resources_root,
                                const DeobfBundle& bundle, const std::string& build, std::future<ProfileCatalogs> base_catalogs,
                                const fs::path& out_resources_dir, unsigned rare_growth_red_point_id,
                                bool scene_creator_uid_verified,
-                               const Json& excel_tables, const Json& native_wardrobe, const Json& placements,
-                               const ResourceInputs& inputs) {
+                               const Json& excel_tables, const Json& native_wardrobe, const ProfilePlacements& placement_data,
+                               const ResourceInputs& inputs, const fs::path& previous) {
+    const auto& placements = placement_data.rows;
     const auto& gadgets = inputs.gadgets;
     const auto data_dir = resource_data_directory(resources_root);
     const auto excel = data_dir / "_ExcelBinOutput";
@@ -2970,7 +3454,8 @@ Json compile_profile_resources(const fs::path& workspace, const fs::path& resour
             part["codex"] = compile_codex(excel, out_resources_dir, rare_growth_red_point_id);
         },
         [&](Json& part) {
-            part["blossom_camps"] = compile_blossom_camps(workspace, data_dir, excel, bundle, placements, out_resources_dir, gadgets, inputs.materials.get());
+            part["blossom_camps"] = compile_blossom_camps(workspace, data_dir, excel, bundle, placements,
+                                                         out_resources_dir, gadgets, inputs.materials.get(), inputs.rewards.get(), placement_data.flowers);
         },
         [&](Json& part) {
             part["beyond_doll"] = compile_beyond_doll(excel, out_resources_dir, excel_tables, bundle, native_wardrobe);
@@ -2984,6 +3469,14 @@ Json compile_profile_resources(const fs::path& workspace, const fs::path& resour
         summary[key] = std::move(value);
     }
     summary["boss_presentation"] = compile_boss_presentation(workspace, excel, out_resources_dir);
+    const auto core = compile_core_profile(data_dir, npc_reference(workspace, previous, build),
+        read_json(out_resources_dir / "cosmetics-extra.json"), fight_prop_map(bundle));
+    write_json(out_resources_dir / "core-profile.json", core);
+    const auto rules = compile_combat_rules(shared_input(workspace, "combat.json"), build,
+        [&](const std::string& name) { return read_json(out_resources_dir / name); });
+    write_json(out_resources_dir / "combat/rules.json", rules);
+    summary["combat_rules"] = {{"values", rules.at("values").size()}};
+    summary["core"] = {{"npcs",core.at("npcs").size()}, {"groups",core.at("aq").at("groups").size()}};
     const auto world_map = read_json(out_resources_dir / "world-map.json");
     const auto& scenes = world_map.at("all_scenes");
     require(std::ranges::find(scenes, summary["bootstrap"].at("scene_id")) != scenes.end()
@@ -13453,11 +13946,11 @@ Json compile_items(const fs::path& data_dir, const fs::path& excel, const fs::pa
     return {{"total", limits.size()}, {"bag_items", bag_count}, {"furniture_added", furniture_count}, {"textmap_hashes", valid_text_hashes.size()}};
 }
 
-static Json weapon_growth(const Json& weapons, const Json& promotes, const Json& affixes, const Json& curves) {
-    const auto property = [](const Json& row) {
+static Json weapon_growth(const FightProps& props, const Json& weapons, const Json& promotes, const Json& affixes, const Json& curves) {
+    const auto property = [&](const Json& row) {
         const auto& type = row.at("propType").get_ref<const std::string&>();
         if (type == "FIGHT_PROP_NONE") return 0u;
-        const auto id = prop_id_or_zero(type);
+        const auto id = prop_id_or_zero(props, type);
         if (!id) throw std::runtime_error("");
         return id;
     };
@@ -13524,7 +14017,7 @@ static Json weapon_growth(const Json& weapons, const Json& promotes, const Json&
     return {{"curves", std::move(growth)}, {"weapons", std::move(rows)}};
 }
 
-Json compile_weapons(const fs::path& excel, const fs::path& out_dir) {
+Json compile_weapons(const FightProps& props, const fs::path& excel, const fs::path& out_dir) {
     const auto weapons_arr = read_json(excel / "WeaponExcelConfigData.json");
     const auto promotes_arr = read_json(excel / "WeaponPromoteExcelConfigData.json");
     const auto affixes_arr = read_json(excel / "EquipAffixExcelConfigData.json");
@@ -13611,13 +14104,13 @@ Json compile_weapons(const fs::path& excel, const fs::path& out_dir) {
     const auto curve_file = excel / "WeaponCurveExcelConfigData.json";
     const bool growth_ok = fs::is_regular_file(curve_file);
     if (growth_ok) {
-        auto growth = weapon_growth(weapons_arr, promotes_arr, affixes_arr, read_json(curve_file));
+        auto growth = weapon_growth(props, weapons_arr, promotes_arr, affixes_arr, read_json(curve_file));
         write_json(out_dir / "weapon-growth.json", growth);
     }
     return {{"count", by_id.size()}, {"weapon_growth", growth_ok}};
 }
 
-Json compile_artifacts(const fs::path& excel, const fs::path& out_dir) {
+Json compile_artifacts(const FightProps& props, const fs::path& excel, const fs::path& out_dir) {
     const std::map<std::string, unsigned> slots = {
         {"EQUIP_BRACER", 1}, {"EQUIP_NECKLACE", 2}, {"EQUIP_SHOES", 3}, {"EQUIP_RING", 4}, {"EQUIP_DRESS", 5},
     };
@@ -13653,7 +14146,7 @@ Json compile_artifacts(const fs::path& excel, const fs::path& out_dir) {
     for (auto it = affixes.rbegin(); it != affixes.rend(); ++it) {
         const unsigned depot = it->value("depotId", 0u);
         const auto pt = it->value("propType", std::string());
-        if (depot > 0 && prop_id_or_zero(pt) > 0 && it->value("propValue", 0.0) > 0.0) {
+        if (depot > 0 && prop_id_or_zero(props, pt) > 0 && it->value("propValue", 0.0) > 0.0) {
             affixes_by_depot_rev[depot].push_back(&(*it));
         }
     }
@@ -13741,7 +14234,7 @@ Json compile_artifacts(const fs::path& excel, const fs::path& out_dir) {
         if (mit == mains_by_depot.end()) continue;
         for (const Json* m : mit->second) {
             const auto pt = m->value("propType", std::string());
-            const unsigned pid = prop_id_or_zero(pt);
+            const unsigned pid = prop_id_or_zero(props, pt);
             if (pid == 0) continue;
             double val = 0.0;
             if (auto lit = growth_at_level.find({rank, max_lv, pt}); lit != growth_at_level.end()) {
@@ -13761,7 +14254,7 @@ Json compile_artifacts(const fs::path& excel, const fs::path& out_dir) {
     for (const auto& r : affixes) {
         const unsigned aid = r.value("id", 0u);
         const unsigned depot = r.value("depotId", 0u);
-        const unsigned pid = prop_id_or_zero(r.value("propType", std::string()));
+        const unsigned pid = prop_id_or_zero(props, r.value("propType", std::string()));
         const double val = r.value("propValue", 0.0);
         if (aid == 0 || pid == 0 || val <= 0.0) continue;
         subs.push_back(Json::array({aid, pid, val}));
@@ -13897,7 +14390,7 @@ Json compile_artifacts(const fs::path& excel, const fs::path& out_dir) {
     return {{"definitions", selected.size()}, {"all_ids", all_ids.size()}};
 }
 
-Json compile_avatar_promotions(const fs::path& excel, const fs::path& out_dir) {
+Json compile_avatar_promotions(const FightProps& props, const fs::path& excel, const fs::path& out_dir) {
     const auto avatars = read_json(excel / "AvatarExcelConfigData.json");
     const auto promotes = read_json(excel / "AvatarPromoteExcelConfigData.json");
     std::map<unsigned, std::pair<unsigned, const Json*>> max_promote;
@@ -13918,7 +14411,7 @@ Json compile_avatar_promotions(const fs::path& excel, const fs::path& out_dir) {
         if (!row->contains("addProps") || !row->at("addProps").is_array()) continue;
         Json props = Json::array();
         for (const auto& ap : row->at("addProps")) {
-            const unsigned prop_id = prop_id_or_zero(ap.value("propType", std::string()));
+            const unsigned prop_id = prop_id_or_zero(props, ap.value("propType", std::string()));
             const double val = ap.value("value", 0.0);
             if (prop_id == 1 || prop_id == 4 || prop_id == 7 || prop_id == 20 || prop_id == 22) continue;
             if (prop_id > 0 && std::isfinite(val) && val != 0.0) {
@@ -14411,7 +14904,7 @@ Json compile_special_energy_and_stamina(const fs::path& workspace, const fs::pat
     return {{"special_energy", special_cnt}, {"stamina_innate_reductions", innate_cnt}};
 }
 
-Json compile_equipment_combat_passives(const fs::path& data_dir, const fs::path& out_dir) {
+Json compile_equipment_combat_passives(const FightProps& props, const fs::path& data_dir, const fs::path& out_dir) {
     const auto excel = data_dir / "_ExcelBinOutput";
     const auto bin = data_dir / "_BinOutput";
 
@@ -14514,7 +15007,7 @@ Json compile_equipment_combat_passives(const fs::path& data_dir, const fs::path&
                     for (const auto& p : arow.at("addProps")) {
                         const auto pt = p.value("propType", std::string());
                         const double val = p.value("value", 0.0);
-                        const unsigned pid = prop_id_or_zero(pt);
+                        const unsigned pid = prop_id_or_zero(props, pt);
                         if (pid > 0 && val != 0.0 && std::isfinite(val)) {
                             bonuses[{sid, threshold}].emplace_back(pid, val);
                         }
@@ -17252,7 +17745,7 @@ Json compile_cosmetics_and_quests_and_recipes(const fs::path& data_dir, const fs
         talk_npcs.emplace(n.value("id",0u),TalkNpc{alias,path.ends_with("NpcFSMBehaviour"),n.value("jsonName","")=="ReadableNPC"});
     }
     unsigned talk_fallback_count=0,arrival_count=0;
-    const auto& policy = shared_input(workspace, "gameplay.json").at("quest_localization");
+    const auto& policy = shared_input(workspace, "groups.json").at("quest_text");
     const auto ja=policy.is_object()?policy.value("ja",Json::object()):Json::object();
     auto tdir=data_dir.parent_path()/"TextMap";
     if(!fs::is_directory(tdir))tdir=data_dir/"TextMap";
@@ -19688,10 +20181,10 @@ Json compile_reputation(const fs::path& data_dir, const fs::path& out_dir) {
     };
 }
 
-Json compile_expeditions(const fs::path& excel, const fs::path& out_dir) {
+Json compile_expeditions(const fs::path& excel, const fs::path& out_dir, const Json& reward_previews) {
     using PreviewItem = std::array<unsigned, 3>;
     std::map<unsigned, std::vector<PreviewItem>> previews;
-    for (const auto& preview : read_json_optional(excel / "RewardPreviewExcelConfigData.json")) {
+    for (const auto& preview : reward_previews) {
         if (!preview.is_object()) continue;
         const auto id = preview.value("id", 0u);
         if (!id) continue;
@@ -19753,8 +20246,6 @@ Json compile_expeditions(const fs::path& excel, const fs::path& out_dir) {
         {"open_ids", std::vector<unsigned>(ids.begin(), ids.end())},
         {"expeditions", std::move(rows)},
     });
-    if (reward_rows == 0) {
-    }
     return {{"count", ids.size()}, {"reward_rows", reward_rows}, {"unresolved_rewards", unresolved}};
 }
 
@@ -20194,16 +20685,92 @@ Json compile_phlogiston(const fs::path& data_dir, const fs::path& out_dir, const
 
 namespace astralia::update::catalog {
 
-Json boss_investigation_rewards(const fs::path& excel, const Json& materials) {
+unsigned RewardTables::weekly_model(const Json& row) const {
+    if (row.contains("monster_model")) return row.at("monster_model").get<unsigned>();
+    const auto scene = row.at("scene").get<unsigned>();
+    const auto dungeon = dungeon_models.find(scene);
+    const auto group = group_models.find(row.at("group").get<unsigned>());
+    const auto* models = dungeon != dungeon_models.end() ? &dungeon->second
+        : group != group_models.end() ? &group->second : nullptr;
+    return models && models->size() == 1 ? *models->begin() : 0;
+}
+
+unsigned RewardTables::item(const std::string& name) const {
+    const auto& matches = named_items.at(name);
+    require(matches.size() == 1);
+    return *matches.begin();
+}
+
+static LevelObjects level_objects(const fs::path& excel) {
+    LevelObjects out;
+    for (const auto& row : read_json(excel / "SceneExcelConfigData.json")) {
+        const auto id = row.value("id",0u);
+        const auto name = row.value("scriptData","");
+        const auto type = row.value("type","");
+        if (!id || name.empty()) continue;
+        if (type == "SCENE_WORLD" && row.value("safePoint",0u)) out.worlds[name].insert(id);
+        if (type == "SCENE_ROOM") out.rooms[name].insert(id);
+        if (type == "SCENE_DUNGEON") out.dungeons[name].insert(id);
+        out.levels[id] = row.value("levelEntityConfig","");
+    }
+    const auto directory = excel.parent_path() / "_BinOutput/LevelDesign/Gadgets";
+    for (const auto& file : fs::directory_iterator(directory)) {
+        if (file.path().extension() != ".json") continue;
+        const auto doc = read_json(file.path());
+        if (!doc.is_object() || !doc.contains("gadgets") || !doc.at("gadgets").is_array()) continue;
+        const auto scene = doc.value("sceneId",0u);
+        for (const auto& row : doc.at("gadgets")) {
+            if (!row.is_object()) continue;
+            const auto group = row.value("groupId",0u), config = row.value("mapInstId",0u);
+            if (!group || !config) continue;
+            out.groups[scene].insert(group);
+            if (row.contains("uiIndicator") && row.at("uiIndicator").is_object()) {
+                const auto name = row.at("uiIndicator").value("templateName","");
+                if (!name.empty()) out.indicators[{scene,name}].emplace(group,config);
+                if (name == "FortyBoss_Chest_Icon" || name == "Normal_Chest_Icon") {
+                    out.chest_groups[scene].insert(group);
+                    out.chests[group].insert(config);
+                }
+            }
+            for (const auto& value : row) {
+                if (!value.is_string()) continue;
+                const auto text = to_lower_ascii(value.get<std::string>());
+                for (const auto* token : {"offering","eldertree","oraionokami","vanasara","wishingpond","silong"}) {
+                    if (text.find(token) == std::string::npos) continue;
+                    auto& current = out.offerings[group];
+                    if (!current || config < current) current = config;
+                    break;
+                }
+            }
+        }
+    }
+    return out;
+}
+
+RewardTables load_rewards(const fs::path& excel, const Json& materials, const EnglishText& english) {
+    RewardTables result;
+    result.objects = level_objects(excel);
+    result.previews = read_json_optional(excel / "RewardPreviewExcelConfigData.json");
+    for (auto& row : read_json_optional(excel / "DungeonExcelConfigData.json")) {
+        if (row.value("type", "") != "DUNGEON_BOSS") continue;
+        auto& models = result.dungeon_models[row.value("sceneId", 0u)];
+        for (const auto id : row.value("previewMonsterList", std::vector<unsigned>{}))
+            if (id) models.insert(id);
+        result.dungeons.push_back(std::move(row));
+    }
     auto investigations = read_json_optional(excel / "InvestigationMonsterConfigData.json");
     std::set<unsigned> virtual_items;
-    for (const auto& item : materials)
+    for (const auto& item : materials) {
+        const auto name = english.shop_label(std::to_string(item.value("nameTextMapHash",0ULL)));
+        if (name == "Original Resin" || name == "Condensed Resin" || name == "Intertwined Fate" || name == "Acquaint Fate")
+            result.named_items[name].insert(item.at("id").get<unsigned>());
         if (item.value("itemType", std::string{}) == "ITEM_VIRTUAL")
             virtual_items.insert(item.at("id").get<unsigned>());
+    }
 
     using Signature = std::set<std::pair<unsigned, std::string>>;
     std::map<unsigned, Signature> signatures;
-    for (const auto& preview : read_json_optional(excel / "RewardPreviewExcelConfigData.json")) {
+    for (const auto& preview : result.previews) {
         Signature signature;
         for (const auto& item : preview.value("previewItems", Json::array())) {
             const auto id = item.value("id", 0u);
@@ -20219,19 +20786,29 @@ Json boss_investigation_rewards(const fs::path& excel, const Json& materials) {
         const auto cost = row.value("resinCost", 0u);
         if (signature != signatures.end() && cost) costs[signature->second].insert(cost);
     }
-    for (auto& row : investigations) {
+    for (const auto& row : investigations) {
         const auto preview = row.value("rewardPreviewId", 0u);
-        if (row.value("monsterCategory", std::string{}) != "Boss" || !preview || row.value("resinCost", 0u)) continue;
-        const auto signature = signatures.find(preview);
-        if (signature != signatures.end()) {
+        if (row.value("monsterCategory", std::string{}) != "Boss" || !preview) continue;
+        auto cost = row.value("resinCost", 0u);
+        if (!cost) {
+            const auto signature = signatures.find(preview);
+            if (signature == signatures.end()) continue;
             const auto evidence = costs.find(signature->second);
-            if (evidence != costs.end() && evidence->second.size() == 1) {
-                row["resinCost"] = *evidence->second.begin();
-                continue;
+            if (evidence == costs.end() || evidence->second.size() != 1) continue;
+            cost = *evidence->second.begin();
+        }
+        result.costs.emplace(preview, cost);
+        const auto groups = row.value("groupIdList", std::vector<unsigned>{});
+        for (const auto model : row.value("monsterIdList", std::vector<unsigned>{})) {
+            result.by_model[model].emplace(preview, cost);
+            for (const auto group : groups) {
+                result.group_models[group].insert(model);
+                result.by_spawn[{group, model}].emplace(preview, cost);
+                result.previews_by_boss[{group, model}].insert(preview);
             }
         }
     }
-    return investigations;
+    return result;
 }
 
 Json compile_blossom_camps(
@@ -20240,7 +20817,8 @@ Json compile_blossom_camps(
     const fs::path& excel,
     const DeobfBundle& bundle,
     const Json& world_placements,
-    const fs::path& out_dir, const GadgetInputs& inputs, const Json& materials
+    const fs::path& out_dir, const GadgetInputs& inputs, const Json& materials, const RewardTables& rewards,
+    const Json& flowers
 ) {
     const auto enum_value = [&](std::string_view name, std::string_view value) -> unsigned {
         std::set<unsigned> numbers;
@@ -20263,7 +20841,7 @@ Json compile_blossom_camps(
     const unsigned resin_item_use_reason = enum_value("ActionReason", "ActionReasonPlayerUseItem");
     auto resin_rules = read_json_optional(data_dir / "BlossomResin.json");
     if (!resin_rules.is_object()) {
-        resin_rules = shared_input(workspace, "gameplay.json").at("resin");
+        resin_rules = shared_input(workspace, "drops.json").at("resin");
     }
     if (!resin_rules.is_object()) resin_rules = Json::object();
     const auto recharge_seconds = resin_rules.is_object() ? resin_rules.value("recharge_seconds", 0u) : 0u;
@@ -20353,50 +20931,37 @@ Json compile_blossom_camps(
         }
     }
     Json boss_chests = Json::array();
-    const auto& scene_interactables = shared_input(workspace, "gameplay.json").at("interactables");
-    const auto& boss_reward_policy = shared_input(workspace, "gameplay.json").at("boss_rewards");
+    const auto& field_chests = flowers.at("field");
+    const auto& boss_reward_policy = shared_input(workspace, "drops.json").at("boss_rewards");
     using BossKey = std::tuple<unsigned, unsigned, unsigned>;
-    std::map<BossKey, const Json*> boss_models;
+    std::map<BossKey, unsigned> boss_models;
     for (const auto& row : world_placements.at("placements")) {
         if (row.value("kind", std::string{}) == "monster")
-            boss_models.emplace(BossKey{row.at("scene"), row.at("group"), row.at("config")}, &row);
+            boss_models.emplace(BossKey{row.at("scene"), row.at("group"), row.at("config")}, row.at("id").get<unsigned>());
     }
-    std::map<std::pair<unsigned, unsigned>, std::set<std::pair<unsigned, unsigned>>> boss_rewards;
-    std::map<unsigned, std::set<std::pair<unsigned, unsigned>>> bosses_by_model;
-    for (const auto& row : boss_investigation_rewards(excel, materials)) {
-        if (row.value("monsterCategory", std::string{}) != "Boss") continue;
-        const auto reward = row.value("rewardPreviewId", 0u), cost = row.value("resinCost", 0u);
-        if (!reward || !cost) continue;
-        for (const auto model : row.value("monsterIdList", std::vector<unsigned>{})) {
-            bosses_by_model[model].emplace(reward, cost);
-            for (const auto group : row.value("groupIdList", std::vector<unsigned>{}))
-                boss_rewards[{group, model}].emplace(reward, cost);
-        }
-    }
+    const auto& boss_rewards = rewards.by_spawn;
+    const auto& bosses_by_model = rewards.by_model;
     using EncounterKey = std::tuple<unsigned, unsigned, std::string>;
     std::map<EncounterKey, std::set<unsigned>> encounter_configs;
     std::map<EncounterKey, std::set<std::pair<unsigned, unsigned>>> encounter_rewards;
-    for (const auto& row : scene_interactables.at("boss_chests")) {
+    std::set<unsigned> valid_chest_gadgets;
+    for (const auto& row : inputs.rows())
+        if (row.value("type", std::string{}) == "Chest") valid_chest_gadgets.insert(row.value("id", 0u));
+    std::set<std::pair<unsigned, unsigned>> repeatable_flower_types;
+    for (const auto& row : field_chests) {
+        const auto gadget = row.value("gadget", 0u), lifetime = row.value("lifetime", 0u);
+        if (lifetime && valid_chest_gadgets.contains(gadget)) repeatable_flower_types.emplace(gadget, lifetime);
         const auto scene = row.at("scene").get<unsigned>(), group = row.at("group").get<unsigned>();
         const auto config = row.at("monster_config").get<unsigned>();
         const auto tag = row.value("drop_tag", std::string{});
         const auto placement = boss_models.find({scene, group, config});
-        if (row.value("take_num", 0u) <= 1 || tag.empty() || placement == boss_models.end()) continue;
+        if (tag.empty() || placement == boss_models.end()) continue;
         const EncounterKey encounter{scene, group, tag};
         encounter_configs[encounter].insert(config);
-        const auto reward = boss_rewards.find({group, placement->second->at("id").get<unsigned>()});
+        const auto reward = boss_rewards.find({group, placement->second});
         if (reward != boss_rewards.end()) encounter_rewards[encounter].insert(reward->second.begin(), reward->second.end());
     }
-    std::set<unsigned> valid_chest_gadgets;
-    for (const auto& row : inputs.rows())
-        if (row.value("type", std::string{}) == "Chest") valid_chest_gadgets.insert(row.value("id", 0u));
     std::set<BossKey> boss_keys;
-    std::set<std::pair<unsigned, unsigned>> repeatable_flower_types;
-    for (const auto& row : scene_interactables.at("boss_chests")) {
-        const auto gadget = row.value("gadget", 0u), lifetime = row.value("lifetime", 0u);
-        if (row.value("take_num", 0u) > 1 && lifetime && valid_chest_gadgets.contains(gadget))
-            repeatable_flower_types.emplace(gadget, lifetime);
-    }
     Json world_bosses = Json::object();
     auto dungeon_boss_rewards = world_placements.value("dungeon_boss_rewards", Json::array());
     for (auto& boss : dungeon_boss_rewards) {
@@ -20404,9 +20969,9 @@ Json compile_blossom_camps(
         boss["interact_type"] = boss_interact_type;
     }
     std::map<unsigned, std::set<unsigned>> weekly_groups_by_model;
-    for (const auto& row : scene_interactables.at("boss_chests")) {
-        if (row.value("take_num", 0u) == 1 && row.value("monster_model", 0u))
-            weekly_groups_by_model[row.at("monster_model").get<unsigned>()].insert(row.at("group").get<unsigned>());
+    for (const auto& row : flowers.at("weekly")) {
+        if (const auto model = rewards.weekly_model(row))
+            weekly_groups_by_model[model].insert(row.at("group").get<unsigned>());
     }
     for (const auto& [model, options] : bosses_by_model) {
         if (options.size() != 1 || repeatable_flower_types.size() != 1 || !boss_reward_reason || !boss_interact_type) {
@@ -20420,31 +20985,29 @@ Json compile_blossom_camps(
             weekly != weekly_groups_by_model.end() && weekly->second.size() == 1)
             world_bosses[std::to_string(model)]["weekly_group"] = *weekly->second.begin();
     }
-    for (const auto& row : scene_interactables.at("boss_chests")) {
+    for (const auto& row : field_chests) {
         const auto scene = row.at("scene").get<unsigned>(), group = row.at("group").get<unsigned>();
         const auto config = row.at("monster_config").get<unsigned>(), gadget = row.at("gadget").get<unsigned>();
         const BossKey key{scene, group, config};
         const auto model = boss_models.find(key);
 
-        if (model == boss_models.end() || row.value("take_num", 0u) <= 1) continue;
-        const auto monster_id = model->second->at("id").get<unsigned>();
+        if (model == boss_models.end()) continue;
+        const auto monster_id = model->second;
         const auto model_reward = bosses_by_model.find(monster_id);
         const EncounterKey encounter{scene, group, row.value("drop_tag", std::string{})};
         const auto encounter_reward = encounter_rewards.find(encounter);
-        const auto* rewards = model_reward == bosses_by_model.end() ? nullptr : &model_reward->second;
+        const auto* options = model_reward == bosses_by_model.end() ? nullptr : &model_reward->second;
         if (encounter_reward != encounter_rewards.end() && encounter_reward->second.size() == 1)
-            rewards = &encounter_reward->second;
+            options = &encounter_reward->second;
         if (!boss_reward_reason || !boss_interact_type || !row.value("lifetime", 0u) ||
-            !valid_chest_gadgets.contains(gadget) || !rewards || rewards->size() != 1 ||
+            !valid_chest_gadgets.contains(gadget) || !options || options->size() != 1 ||
             !boss_keys.insert(key).second) {
             continue;
         }
-        if (!model->second->contains("boss_chest_loot")) {
-        }
         auto chest = row;
-        chest.erase("take_num");
+        chest["monster_model"] = monster_id;
         chest.erase("drop_tag");
-        const auto [preview, resin] = *rewards->begin();
+        const auto [preview, resin] = *options->begin();
         chest["resin"] = resin;
         chest["reason"] = boss_reward_reason;
         chest["interact_type"] = boss_interact_type;
@@ -20458,7 +21021,7 @@ Json compile_blossom_camps(
         boss_chests.push_back(std::move(chest));
     }
     Json reward_previews = Json::object();
-    for (const auto& row : read_json_optional(excel / "RewardPreviewExcelConfigData.json")) {
+    for (const auto& row : rewards.previews) {
         if (!row.is_object() || !preview_ids.contains(row.value("id", 0u))) continue;
         Json items = Json::array();
         for (const auto& item : row.value("previewItems", Json::array())) {
@@ -20469,7 +21032,7 @@ Json compile_blossom_camps(
         if (!items.empty()) reward_previews[std::to_string(row.at("id").get<unsigned>())] = std::move(items);
     }
     std::set<unsigned> virtual_reward_items;
-    unsigned original_resin_item = 0, condensed_resin_item = 0;
+    unsigned original_resin_item = rewards.item("Original Resin"), condensed_resin_item = rewards.item("Condensed Resin");
     const auto original_icon = resin_rules.value("original_resin_icon", std::string{});
     const auto condensed_icon = resin_rules.value("condensed_resin_icon", std::string{});
     for (const auto& material : materials) {
@@ -22017,7 +22580,7 @@ Json compile_train_catalog(const fs::path& data, const fs::path& excel, const fs
     const auto track_count = tracks.size();
     const auto navigation = compile_train_navigation(excel, tracks, compiled_curves, out_dir);
 
-    const auto& placement = shared_input(workspace, "gameplay.json").at("train");
+    const auto& placement = shared_input(workspace, "groups.json").at("anchors").at("train");
     Json initial_stop;
     if (engine && placement.is_object() && placement.contains("position")) {
         const auto anchor = placement.at("position").get<std::array<double,3>>();
@@ -24107,7 +24670,7 @@ Json compile_world_map(const fs::path& workspace, const fs::path& data_dir, cons
     const auto excel = data_dir / "_ExcelBinOutput";
     const auto scenes_arr = read_json(excel / "SceneExcelConfigData.json");
     std::set<unsigned> trial_scenes;
-    for (const auto& recipe : shared_input(workspace, "gameplay.json").at("quest_encounters")) {
+    for (const auto& recipe : shared_input(workspace, "groups.json").at("projectile_trials")) {
         const auto script=recipe.value("scene_script","");
         if(script.empty() || recipe.value("kind","")!="reverse_projectiles") continue;
         for(const auto& scene:scenes_arr)
@@ -26282,58 +26845,38 @@ Json compile_gauge_pickups(const Json& materials) {
     return pickups;
 }
 
-Json resolve_cattail_invitation_board(const fs::path& workspace, const fs::path& data_dir, const GadgetInputs& inputs) {
-    const auto& source = shared_input(workspace, "gameplay.json").at("invitation_board");
-    if (!source.is_object()) return {{"reason", "missing_placement_source"}};
-    const auto excel = data_dir / "_ExcelBinOutput";
-    const auto scene_script = source.at("scene_script").get<std::string>();
-    const auto indicator_name = source.at("indicator").get<std::string>();
-    const auto model = source.at("model").get<std::string>();
-    const auto prefab_path_hash = source.at("prefab_path_hash").get<std::uint64_t>();
-    std::set<unsigned> scenes;
-    for (const auto& row : read_json_optional(excel / "SceneExcelConfigData.json")) {
-        if (row.value("scriptData", std::string{}) == scene_script &&
-            row.value("type", std::string{}) == "SCENE_ROOM") {
-            scenes.insert(row.at("id").get<unsigned>());
-        }
-    }
-    if (scenes.size() != 1) return {{"reason", "scene_not_unique"}, {"scene_candidates", scenes}};
+static Json resolve_cattail_invitation_board(const Json& source, const fs::path& excel, const Json& gadgets,
+                                              const LevelObjects& objects, std::pair<unsigned,unsigned>& secondary) {
+    const auto& scenes = objects.rooms.at(source.at("scene_script").get<std::string>());
+    require(scenes.size() == 1);
     const unsigned scene = *scenes.begin();
-    const auto level_dir = data_dir / "_BinOutput/LevelDesign/Gadgets";
-    std::set<std::pair<unsigned, unsigned>> anchors;
-    if (fs::is_directory(level_dir)) {
-        const auto prefix = "scene" + std::to_string(scene) + "_block";
-        for (const auto& entry : fs::directory_iterator(level_dir)) {
-            if (!entry.is_regular_file() || !entry.path().filename().string().starts_with(prefix)) continue;
-            const auto doc = read_json_optional(entry.path());
-            if (!doc.is_object() || doc.value("sceneId", 0u) != scene) continue;
-            for (const auto& row : doc.value("gadgets", Json::array())) {
-                const auto indicator = row.find("uiIndicator");
-                if (indicator != row.end() && indicator->is_object() &&
-                    indicator->value("templateName", std::string{}) == indicator_name) {
-                    anchors.emplace(row.value("groupId", 0u), row.value("mapInstId", 0u));
-                }
+    const auto& anchors = objects.indicators.at({scene,source.at("indicator").get<std::string>()});
+    require(!anchors.empty());
+    const auto anchor = *anchors.begin();
+    for (const auto& point : anchors) {
+        if (point.first == anchor.first) continue;
+        require(!secondary.first);
+        secondary = point;
+    }
+    std::set<unsigned> models;
+    for (const auto& row : gadgets)
+        if (row.value("jsonName","") == source.at("model").get_ref<const std::string&>() && row.value("prefabPathHash",0ULL))
+            models.insert(row.at("id").get<unsigned>());
+    unsigned gadget = models.size() == 1 ? *models.begin() : 0;
+    if (!gadget) {
+        for (const auto& row : read_json(excel / "GadgetGuestExcelConfigData.json")) {
+            const auto id = row.value("id",0u);
+            if (models.contains(id) && row.value("showType","") == "HIDE") {
+                gadget = id;
+                break;
             }
         }
     }
-    const std::pair anchor{source.at("group_id").get<unsigned>(), source.at("config_id").get<unsigned>()};
-    if (!anchors.contains(anchor)) {
-        return {{"reason", "placement_anchor_not_verified"}, {"scene", scene}, {"anchor_candidates", anchors}};
-    }
-    std::set<unsigned> gadget_ids;
-    for (const auto& row : inputs.rows()) {
-        if (row.value("jsonName", std::string{}) == model &&
-            row.value("prefabPathHash", std::uint64_t{}) == prefab_path_hash) {
-            gadget_ids.insert(row.at("id").get<unsigned>());
-        }
-    }
-    if (gadget_ids.size() != 1) {
-        return {{"reason", "prefab_not_unique"}, {"scene", scene}, {"gadget_candidates", gadget_ids}};
-    }
-    const auto [x, y, z] = source.at("position").get<std::array<float, 3>>();
-    return {{"scene_id", scene}, {"point_id", anchor.second}, {"gadget_id", *gadget_ids.begin()},
-        {"kind", "gcg_invitation_board"}, {"group_id", anchor.first}, {"config_id", anchor.second},
-        {"gadget_state", 0}, {"x", x}, {"y", y}, {"z", z}, {"rot_y", source.at("yaw")}};
+    require(gadget);
+    const auto [x,y,z] = source.at("position").get<std::array<float,3>>();
+    return {{"scene_id",scene},{"point_id",anchor.second},{"gadget_id",gadget},
+            {"kind","gcg_invitation_board"},{"group_id",anchor.first},{"config_id",anchor.second},
+            {"gadget_state",0},{"x",x},{"y",y},{"z",z},{"rot_y",source.at("yaw")}};
 }
 
 Json resolve_role_combat_book(const fs::path& workspace, const fs::path& data_dir, const Json& gadgets) {
@@ -26365,9 +26908,7 @@ Json resolve_role_combat_book(const fs::path& workspace, const fs::path& data_di
     if (!valid_vec3(x, y, z)) return {{"reason", "book_point_position_invalid"}, {"scene", scene}};
     auto yaw = vector(rot, "y", "_y");
     if (!std::isfinite(yaw)) {
-        const auto& source = shared_input(workspace, "gameplay.json").at("combat_book");
-        if (!source.is_object() || !source.contains("yaw")) return {{"reason", "book_yaw_unavailable"}, {"scene", scene}};
-        yaw = source.at("yaw").get<float>();
+        yaw = shared_input(workspace, "groups.json").at("anchors").at("book_yaw").get<float>();
     }
 
     const auto config = read_json_optional(bin / "Gadget/ConfigGadget_Scene_RoleCombat.json");
@@ -26421,7 +26962,8 @@ Json resolve_role_combat_book(const fs::path& workspace, const fs::path& data_di
 }
 
 Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, const fs::path& out_dir,
-                           const GadgetInputs& inputs, const Json& materials, const fs::path& metadata) {
+                           const GadgetInputs& inputs, const Json& materials, const fs::path& metadata,
+                           const LevelObjects& objects) {
     std::set<unsigned> active_states;
     std::ifstream states(metadata);
     for (std::string line; std::getline(states,line);) {
@@ -26470,7 +27012,7 @@ Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, 
     std::map<unsigned, unsigned> offering_group_by_id;
     std::map<unsigned, unsigned> offering_scene_by_id;
     std::map<unsigned, unsigned> offering_suite_by_group;
-    std::map<unsigned, unsigned> offering_config_by_group;
+    const auto& offering_config_by_group = objects.offerings;
     auto record_offering_group = [&](unsigned oid, const Json& row) {
         if (oid == 0 || !row.is_object()) return;
         for (const auto& [k, val] : row.items()) {
@@ -26503,41 +27045,6 @@ Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, 
         }
     };
 
-    const fs::path level_gadgets_dir = data_dir / "_BinOutput/LevelDesign/Gadgets";
-    if (fs::is_directory(level_gadgets_dir)) {
-        for (const auto& entry : fs::directory_iterator(level_gadgets_dir)) {
-            if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
-            const auto doc = read_json_optional(entry.path());
-            if (!doc.is_object() || !doc.contains("gadgets") || !doc.at("gadgets").is_array()) continue;
-            for (const auto& g : doc.at("gadgets")) {
-                if (!g.is_object()) continue;
-                const unsigned gid = g.value("groupId", 0u);
-                const unsigned inst = g.value("mapInstId", 0u);
-                if (gid == 0 || inst == 0) continue;
-                bool is_offering_entry = false;
-                for (const auto& [fk, fv] : g.items()) {
-                    if (fv.is_string()) {
-                        const std::string low = to_lower_ascii(fv.get<std::string>());
-                        if (low.find("offering") != std::string::npos ||
-                            low.find("eldertree") != std::string::npos ||
-                            low.find("oraionokami") != std::string::npos ||
-                            low.find("vanasara") != std::string::npos ||
-                            low.find("wishingpond") != std::string::npos ||
-                            low.find("silong") != std::string::npos) {
-                            is_offering_entry = true;
-                            break;
-                        }
-                    }
-                }
-                if (is_offering_entry) {
-                    auto it = offering_config_by_group.find(gid);
-                    if (it == offering_config_by_group.end() || inst < it->second) {
-                        offering_config_by_group[gid] = inst;
-                    }
-                }
-            }
-        }
-    }
     const auto off_os_arr = read_json_optional(excel / "OfferingOpenStateConfigData.json");
     if (off_os_arr.is_array()) {
         for (const auto& r : off_os_arr) {
@@ -27124,11 +27631,35 @@ Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, 
         }
     }
 
-    const auto& scene_interactables = shared_input(workspace, "gameplay.json").at("interactables");
+    const auto& scene_interactables = shared_input(workspace, "groups.json").at("anchors");
     using OfferingKey = std::tuple<unsigned, unsigned, unsigned>;
     std::map<OfferingKey, std::vector<Json>> offering_positions;
-    for (const auto& row : scene_interactables.value("offerings", Json::array())) {
-        offering_positions[{row.at("scene"), row.at("group"), row.at("gadget")}].push_back(row);
+    std::map<std::string,std::set<unsigned>> offering_models;
+    for (const auto& row : inputs.rows())
+        if (row.value("type","") == "OfferingGadget")
+            offering_models[row.at("jsonName").get<std::string>()].insert(row.at("id").get<unsigned>());
+    std::set<unsigned> reserved;
+    for (const auto& [scene,groups] : objects.groups) reserved.insert(groups.begin(),groups.end());
+    for (const auto& [id,group] : offering_group_by_id) reserved.insert(group);
+    for (auto row : scene_interactables.at("offerings")) {
+        const auto& scenes = objects.worlds.at(row.at("world").get<std::string>());
+        const auto& models = offering_models.at(row.at("model").get<std::string>());
+        require(scenes.size() == 1 && models.size() == 1);
+        const auto scene = *scenes.begin(), gadget = *models.begin();
+        const auto id = offering_by_state.at(to_lower_ascii(row.at("state").get<std::string>()));
+        auto& group = offering_group_by_id[id];
+        if (!group) {
+            const auto& used = objects.groups.at(scene);
+            require(!used.empty());
+            group = *used.rbegin();
+            do { ++group; } while (reserved.contains(group) || group % 1000 == 0);
+            reserved.insert(group);
+        }
+        row["offering_id"] = id;
+        row["config"] = offering_config_by_group.contains(group) ? offering_config_by_group.at(group)
+            : (group % 1000) * 1000 + row.value("index",1u);
+        expand_rotation(row);
+        offering_positions[{scene,group,gadget}].push_back(std::move(row));
     }
     std::set<unsigned> exact_offerings;
     std::set<unsigned> placed_offerings;
@@ -27210,7 +27741,9 @@ Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, 
 
     if (alchemy_points_without_trigger) {
     }
-    const auto invitation_board = resolve_cattail_invitation_board(workspace, data_dir, inputs);
+    std::pair<unsigned,unsigned> secondary{};
+    const auto invitation_board = resolve_cattail_invitation_board(scene_interactables.at("invitation_board"),
+                                                                  excel, inputs.rows(), objects, secondary);
     if (invitation_board.contains("gadget_id")) {
         rows.push_back(invitation_board);
 
@@ -27261,15 +27794,15 @@ Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, 
                             {"tran_rot_y", tr.value("_y", tr.value("y", 0.0f))},
                         });
                     }
-                    if (board_gid != 0) {
+                    if (board_gid && secondary.first) {
 
                         rows.push_back({
                             {"scene_id", cattail_scene},
-                            {"point_id", 4003u},
+                            {"point_id", secondary.second},
                             {"gadget_id", board_gid},
                             {"kind", "gcg_invitation_board"},
-                            {"group_id", 201076004u},
-                            {"config_id", 4003u},
+                            {"group_id", secondary.first},
+                            {"config_id", secondary.second},
                             {"gadget_state", 0u},
                             {"x", ex + 2.35f},
                             {"y", ey + 1.35f},
@@ -27342,6 +27875,412 @@ Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, 
     };
 }
 
+}
+
+#pragma endregion
+
+#pragma region resources/combat_rules.hpp
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <stdexcept>
+#include <map>
+#include <set>
+#include <string>
+#include <utility>
+
+namespace astralia::update {
+template<class J, class Read>
+J compile_combat_rules(const J& recipe, const std::string& build, Read read) {
+    using Id = std::uint32_t;
+    auto check = [](bool valid) { if (!valid) throw std::invalid_argument(""); };
+    const auto load = [&](const char* file) {
+        auto table = read(file);
+        if (table.contains("source_version")) check(table.at("source_version") == build);
+        return table;
+    };
+    const auto avatars = load("avatars.json");
+    const auto talents = load("combat/constellation.json");
+    const auto skills = load("combat/talent-binding.json");
+    const auto equipment = load("combat/equipment-parameters.json");
+    auto values = recipe.at("values");
+    const auto levels = load("combat/talent-parameters.json");
+    Id maximum_level = 0;
+    for (const auto& row : levels.at("rows"))
+        maximum_level = std::max(maximum_level, row.at("level").template get<Id>());
+    check(maximum_level > 0 && maximum_level <= 65535);
+    values["max_talent_level"] = maximum_level;
+    const auto cooldowns = load("combat/skill-cooldowns.json");
+    std::map<Id,double> cooldown;
+    for (const auto& row : cooldowns.at("rows")) cooldown.emplace(row.at("skill"),row.at("cooldown"));
+    std::map<Id,const J*> talent_rows;
+    for (const auto& row : talents.at("talents")) talent_rows.emplace(row.at("talent_id"),&row);
+    size_t maximum_rank = 0;
+    for (const auto& link : talents.at("depot_links"))
+        maximum_rank = std::max(maximum_rank, link.at("talents").size());
+    check(maximum_rank > 0 && maximum_rank <= 255);
+    values["max_constellation"] = maximum_rank;
+    auto attacks = recipe.at("attacks");
+    std::map<Id, const J*> depots, by_depot;
+    std::map<std::string, std::set<Id>> actors, effects;
+    std::map<Id, Id> groups;
+    std::map<std::pair<Id, Id>, const J*> affixes;
+    for (const auto& row : talents.at("depot_links")) {
+        const Id depot = row.at("depot");
+        check(depots.emplace(depot, &row).second);
+    }
+    for (const auto& row : avatars.at("rows")) {
+        const auto& base = row.at("base");
+        const Id depot = base.at("skill_depot");
+        if (!depots.contains(depot)) continue;
+        const auto& name = depots.at(depot)->at("talent_star_name");
+        if (name.is_string()) actors[name.template get<std::string>()].insert(depot);
+        by_depot.emplace(depot, &row);
+    }
+    for (const auto& row : skills.at("rows")) {
+        const Id skill = row.at("skill"), group = row.at("group");
+        check(groups.emplace(skill, group).first->second == group);
+    }
+    for (const auto& row : equipment.at("affixes")) {
+        const Id id = row.at("id"), level = row.at("level");
+        check(affixes.emplace(std::pair{id,level}, &row).second);
+        effects[row.at("open_config").template get<std::string>()].insert(id);
+    }
+    std::map<Id, std::set<Id>> weapons, sets;
+    for (const auto& row : equipment.at("weapons"))
+        for (Id affix : row.at("affixes"))
+            if (affix) weapons[affix].insert(row.at("id").template get<Id>());
+    for (const auto& row : equipment.at("sets"))
+        if (row.at("affix").is_number()) sets[row.at("affix")].insert(row.at("id").template get<Id>());
+    std::map<Id, Id> avatar_ids;
+    for (const auto& [role, fields] : recipe.at("bind").items()) {
+        const auto put = [&](const std::string& key, const J& value) {
+            check(!values.contains(role + "_" + key));
+            values[role + "_" + key] = value;
+        };
+        if (recipe.at("actors").contains(role)) {
+            const auto& actor = recipe.at("actors").at(role);
+            const auto& candidates = actors.at(actor.at("talent"));
+            check(candidates.size() == 1);
+            const auto depot = *candidates.begin();
+            const auto& row = *by_depot.at(depot);
+            const auto& link = *depots.at(depot);
+            const Id avatar = row.at("base").at("id");
+            avatar_ids.emplace(actor.at("reference"), avatar);
+            for (const std::string key : fields) {
+                if (key == "avatar_id") put(key, avatar);
+                else if (key == "constellation_ids") put(key, link.at("talents"));
+                else if (key.starts_with("talent_c")) put(key, link.at("talents").at(std::stoul(key.substr(8))-1));
+                else if (key.starts_with("group_ascension_")) {
+                    const Id inherent = row.at("inherent").at(std::stoul(key.substr(16))-1);
+                    put(key, inherent / 100);
+                } else if (key.starts_with("sub_skill_")) {
+                    put(key, link.at("sub_skills").at(actor.at(key).template get<size_t>()));
+                } else {
+                    auto kind = key.substr(6);
+                    check(kind=="burst" || kind=="normal_attack" || kind=="elemental");
+                    const Id skill = kind=="burst" ? link.at("energy_skill") : link.at("skills").at(kind=="elemental" ? 1 : 0);
+                    put(key, key.starts_with("group_") ? groups.at(skill) : skill);
+                }
+            }
+            if (actor.contains("levels") || actor.contains("unlock") || actor.contains("cooldowns")) {
+                if (actor.contains("cooldowns"))
+                    for (const auto& [key, field] : actor.at("cooldowns").items())
+                        put(key, cooldown.at(values.at(role+"_"+field.template get<std::string>())));
+                const auto& ranks = link.at("talents");
+                for (size_t i=0;i<ranks.size();++i) {
+
+                    const auto& talent = *talent_rows.at(ranks.at(i));
+                    if (actor.contains("unlock") && actor.at("unlock").contains("config")
+                        && talent.at("open_config")==actor.at("unlock").at("config")
+                        && std::any_of(talent.at("actions").begin(),talent.at("actions").end(),
+                                       [](const J& a){ return a.at("kind")=="unsupported"; }))
+                        put("unlock_rank",i+1);
+                    for (const auto& action : talent.at("actions")) {
+                        const auto& kind = action.at("kind");
+                        if (actor.contains("levels") && kind == "add_talent_extra_level") {
+                            for (const auto& [key,index] : actor.at("levels").items())
+                                if (action.at("talent_index")==index)
+                                    put(key, J{{"rank",i+1},{"extra",action.at("extra_level")}});
+                        }
+                        if (actor.contains("unlock") && kind==actor.at("unlock").at("kind")
+                            && action.at("ability")==actor.at("unlock").at("ability")) {
+                            put("unlock_rank", i+1);
+                            if (actor.at("unlock").contains("field"))
+                                put(actor.at("unlock").at("field"),ranks.at(i));
+                        }
+                        if (actor.contains("cooldowns") && kind=="modify_skill_cd"
+                            && action.at("skill")==values.at(role+"_skill_elemental")) {
+                            const double base = cooldown.at(action.at("skill"));
+                            put("cooldown_rank",i+1);
+                            put("elemental_cooldown_c2_secs",std::round(base*(1.0+action.at("ratio").template get<double>())*1e6)/1e6);
+                        }
+                    }
+                }
+                if (actor.contains("levels"))
+                    for (const auto& [key,_] : actor.at("levels").items()) check(values.contains(role+"_"+key));
+                if (actor.contains("unlock")) check(values.contains(role+"_unlock_rank"));
+                if (actor.contains("cooldowns")) check(values.contains(role+"_cooldown_rank"));
+            }
+        } else {
+            const bool weapon = recipe.at("weapons").contains(role);
+            const auto& binding = recipe.at(weapon ? "weapons" : "sets").at(role);
+            const auto& candidates = effects.at(binding.at("ability"));
+            const Id affix = candidates.size()==1 ? *candidates.begin() : binding.at("affix").template get<Id>();
+            check(candidates.contains(affix));
+            const auto& ids = (weapon ? weapons : sets).at(affix);
+            check(ids.size()==1);
+            for (const std::string key : fields) {
+                if (key=="affix_id") put(key, affix);
+                else if (key=="weapon_id" || key=="set_id") put(key, *ids.begin());
+                else put(key, affixes.at({affix,1})->at("parameters").at(binding.at(key).template get<size_t>()));
+            }
+        }
+    }
+    const auto energy = load("special-energy.json");
+    const auto effects_table = load("energy-effects.json");
+    const auto parameters = load("combat/talent-values.json");
+    const auto& spirit = recipe.at("energy").at("spirit");
+    const auto& subtlety = recipe.at("energy").at("subtlety");
+    const auto positive = [&](const J& value) {
+        check(value.is_number() && value > 0 && std::isfinite(value.template get<double>()));
+        return value.template get<double>();
+    };
+    const auto unique = [&](const auto& candidates) {
+        check(candidates.size() == 1);
+        return *candidates.begin();
+    };
+    const auto bind_energy = [&](const std::string& role, const J& selector) {
+        const Id avatar = values.at(role + "_avatar_id");
+        const Id skill = values.at(role + "_skill_burst");
+        size_t count = 0;
+        for (const auto& row : energy) {
+            if (row.at("avatar") != avatar) continue;
+            check(row.at("skill") == skill && positive(row.at("maximum")) >= positive(row.at("minimum")));
+            ++count;
+        }
+        check(count == 1);
+        const auto& link = *depots.at(*actors.at(recipe.at("actors").at(role).at("talent")).begin());
+        const auto& ids = link.at("talents");
+        std::set<std::pair<size_t,double>> bonuses;
+        for (const auto& talent : talents.at("talents")) {
+            auto pos = std::find(ids.begin(), ids.end(), talent.at("talent_id"));
+            if (pos == ids.end()) continue;
+            for (const auto& action : talent.at("actions")) {
+                if (action.at("kind") == "modify_resolved" && action.at("special") == selector.at("bonus"))
+                    bonuses.emplace(1 + std::distance(ids.begin(), pos), positive(action.at("value")));
+            }
+        }
+        auto [rank, bonus] = unique(bonuses);
+        check(rank <= ids.size() && rank > 0);
+        values[role + "_energy_rank"] = rank;
+        values[role + "_energy_global"] = selector.at("global");
+        return bonus;
+    };
+    values["mavuika_c1_fs_convert_multiplier"] = 1.0 + bind_energy("mavuika", spirit);
+    values["skirk_c2_extra_serpent_subtlety"] = bind_energy("skirk", subtlety);
+    values["mavuika_energy_source"] = spirit.at("source");
+    const auto skill_value = [&](const J& special, Id group) {
+        std::set<std::pair<std::string,double>> matches;
+        for (const auto& row : parameters.at("rows")) {
+            if (row.at("special") == special && (!group || row.at("group") == group))
+                matches.emplace(row.at("ability").template get<std::string>(), positive(row.at("value")));
+        }
+        return unique(matches);
+    };
+    const Id burst_group = groups.at(values.at("mavuika_skill_burst"));
+    auto [burst, hit] = skill_value(spirit.at("hit"), burst_group);
+    auto [nyx, ratio] = skill_value(spirit.at("conversion"), burst_group);
+    auto [rift, pickup] = skill_value(subtlety.at("rift"), 0);
+    check(nyx == burst);
+    values["mavuika_fighting_spirit_per_hit"] = hit;
+    values["mavuika_nyx_conversion"] = ratio;
+    values["skirk_rift_subtlety_gain"] = pickup;
+    std::set<std::string> casts;
+    for (const auto& row : effects_table) {
+        const auto& action = row.at("action");
+        if (action.at("$type") == "ReviveSpecialEnergy" && action.contains("value")
+            && action.at("value") == subtlety.at("bonus")) {
+            casts.emplace(row.at("ability").template get<std::string>());
+        }
+    }
+    const auto skill = unique(casts);
+    std::set<double> gains;
+    std::set<Id> passives;
+    std::set<J> hit_routes, cast_routes, pickup_routes;
+    for (const auto& row : parameters.at("rows"))
+        if (row.at("ability") == rift && row.at("special") == subtlety.at("rift"))
+            passives.insert(row.at("proud_skill").template get<Id>());
+    for (const auto& row : effects_table) {
+        const auto& action = row.at("action");
+        if (action.at("$type") != "ReviveSpecialEnergy" || !action.contains("value")) continue;
+        const auto& ability = row.at("ability");
+        const auto& amount = action.at("value");
+        check(row.at("local").is_number_unsigned());
+        if (ability == burst && amount.is_array()
+            && std::find(amount.begin(),amount.end(),spirit.at("hit")) != amount.end()) {
+            hit_routes.insert(amount);
+        } else if (ability == skill && amount.is_number() && amount > 0) {
+            gains.insert(positive(amount));
+            cast_routes.insert(amount);
+        } else if (ability == skill && amount == subtlety.at("bonus")) {
+            cast_routes.insert(amount);
+        } else if (ability == rift && amount == subtlety.at("rift")) {
+            pickup_routes.insert(amount);
+        }
+    }
+    check(!hit_routes.empty() && !cast_routes.empty() && !pickup_routes.empty());
+    values["skirk_serpent_subtlety_skill_gain"] = unique(gains);
+    values["skirk_rift_passive"] = unique(passives);
+    values["skirk_rift_route"] = J{{"ability",rift},{"amounts",pickup_routes}};
+    values["mavuika_hit_route"] = J{{"ability",burst},{"amounts",hit_routes}};
+    values["skirk_skill_route"] = J{{"ability",skill},{"amounts",cast_routes}};
+    Id refinement = 0;
+    for (const auto& [key, row] : affixes) {
+        if (weapons.contains(key.first)) refinement = std::max(refinement, key.second+1);
+        for (auto field : {"relay_consumer_buff","hp_event_buff","low_hp_gate_buff"}) {
+            if (!row->contains(field) || row->at(field).is_null()) continue;
+            const auto& buff = row->at(field);
+            auto& contract = values["buff_contracts"][buff.at("ability").template get<std::string>()];
+            J spec{{"trigger",buff.at("trigger")}};
+            for (auto name : {"state_group","attack_tags","relay_target","ignored"})
+                if (buff.contains(name)) spec[name] = buff.at(name);
+            if (buff.contains("stats")) {
+                for (auto stat : buff.at("stats")) {
+                    stat.erase("value");
+                    spec["stats"].push_back(std::move(stat));
+                }
+            }
+            check(contract.is_null() || contract == spec);
+            contract = std::move(spec);
+        }
+    }
+    check(refinement > 0 && refinement <= 255);
+    values["max_refinement"] = refinement;
+    const auto artifacts = load("artifacts.json");
+    std::set<Id> slots;
+    for (const auto& piece : artifacts.at("piece_identities")) slots.insert(piece.at(2).template get<Id>());
+    check(!slots.empty() && slots.size() <= 255);
+    values["artifact_slots"] = slots.size();
+    const auto& passive = affixes.at({values.at("polar_star_affix_id"),0})->at("param_binding");
+    const std::string prefix = recipe.at("weapons").at("polar_star").at("stack_prefix");
+    std::map<size_t,std::string> stack_rates;
+    for (const auto& param : passive.at("parameters")) {
+        const std::string name = param.at("special");
+        if (!name.starts_with(prefix)) continue;
+        const auto suffix = name.substr(prefix.size());
+        check(!suffix.empty() && suffix.find_first_not_of("0123456789")==std::string::npos);
+        check(stack_rates.emplace(std::stoul(suffix),name).second);
+    }
+    check(!stack_rates.empty() && stack_rates.size() <= 255);
+    for (size_t i=1;i<=stack_rates.size();++i)
+        values["polar_star_rates"].push_back(stack_rates.at(i));
+    for (const auto& [reference, talent] : recipe.at("reaction_actors").items()) {
+        const auto depot = unique(actors.at(talent));
+        const Id avatar = by_depot.at(depot)->at("base").at("id");
+        const auto [it, added] = avatar_ids.emplace(static_cast<Id>(std::stoul(reference)), avatar);
+        check(added || it->second == avatar);
+    }
+    auto& reactions = values.at("reactions");
+    for (auto key : {"applications","poise"}) {
+        auto table = J::object();
+        for (const auto& [reference, rules] : reactions.at(key).items()) {
+            const auto avatar = std::to_string(avatar_ids.at(static_cast<Id>(std::stoul(reference))));
+            check(!table.contains(avatar));
+            table[avatar] = rules;
+        }
+        reactions[key] = std::move(table);
+    }
+    for (auto key : {"stele_avatar","geo_avatar","dendro_avatar","shield_avatar"})
+        reactions[key] = avatar_ids.at(reactions.at(key));
+    for (auto& id : values.at("chain_breaker_natlan_avatar_ids"))
+        if (auto it = avatar_ids.find(id); it != avatar_ids.end()) id = it->second;
+    const auto& spec = recipe.at("wire");
+    J wire;
+    for (auto key : {"lunar_carry","lunar_support","stack_start","barbara_normal"}) wire[key] = spec.at(key);
+    wire["linked_owner"] = avatar_ids.at(spec.at("linked_owner"));
+    std::map<Id,const J*> lookup;
+    for (const auto& row : avatars.at("rows")) lookup.emplace(row.at("base").at("id"), &row);
+    wire["barbara_inherent"] = lookup.at(values.at("barbara_avatar_id"))->at("inherent");
+    for (const auto& [element, reference] : spec.at("energy_actors").items()) {
+        const auto& props = lookup.at(avatar_ids.at(reference))->at("energy_properties");
+        check(props.size()==2 && props.at(0)!=0 && props.at(1)!=0);
+        wire["energy"].push_back(J::array({element,props.at(0),props.at(1)}));
+    }
+    for (const auto& [kind, first] : spec.at("drops").items()) {
+        Id id = first;
+        for (const auto& element : spec.at("drop_elements"))
+            wire["drops"][std::to_string(id++)] = J::array({kind,element});
+    }
+    const auto resonances = load("combat/resonance.json");
+    std::set<Id> assigned;
+    for (const auto& row : resonances.at("rows")) {
+        const std::string kind = row.at("element").is_null() ? "Mixed" : row.at("element").template get<std::string>();
+        const Id slot = spec.at("resonance_slots").at(kind);
+        const Id stride = spec.at("resonance_stride");
+        const Id group = row.at("group"), level = row.at("level");
+        check(assigned.insert(slot).second && level < stride);
+        wire["resonances"].push_back(J::array({row.at("element"),group*stride+level,slot,row.at("open_config")}));
+        if (spec.at("handlers").contains(kind)) wire["handlers"][std::to_string(slot)] = spec.at("handlers").at(kind);
+    }
+    for (auto& attack : attacks.at("avatars")) {
+        if (auto it = avatar_ids.find(attack.at(0)); it != avatar_ids.end()) attack[0] = it->second;
+    }
+    for (auto& [kind, rows] : attacks.items()) {
+        const auto key = [](const J& row) { return std::pair<Id,Id>{row.at(0), row.at(1)}; };
+        std::sort(rows.begin(), rows.end(), [&](const J& a, const J& b) { return key(a) < key(b); });
+        check(!rows.empty());
+        for (size_t n=1; n<rows.size(); ++n) check(key(rows[n-1]) < key(rows[n]));
+    }
+    const auto& config = recipe.at("runtime");
+    auto runtime = config.at("values");
+    const auto world = load("world-map.json");
+    runtime["quest_rooms"] = J::object();
+    for (const auto& [role,dungeon] : config.at("quest_dungeons").items()) {
+        std::set<Id> scenes;
+        for (const auto& row : world.at("dungeon_entries"))
+            if (row.at(0) == dungeon) scenes.insert(row.at(1).template get<Id>());
+        runtime["quest_rooms"][role] = {{"dungeon",dungeon},{"scene",unique(scenes)}};
+    }
+    const auto actor = [&](const char* name) { return unique(actors.at(name)); };
+    const auto avatar = [&](const char* name) { return by_depot.at(actor(name))->at("base").at("id"); };
+    runtime["traveler_boy"] = avatar("Talent_PlayerBoy_Fire");
+    runtime["traveler_girl"] = avatar("Talent_PlayerGirl_Fire");
+    runtime["companion"] = values.at("anastasya_avatar_id");
+    runtime["ornament_skill"] = depots.at(actor("Talent_Mitya"))->at("skills").at(1);
+    runtime["wrio_avatar_id"] = avatar("Talent_Wriothesley");
+    const auto& fighter = *depots.at(actor("Talent_Wriothesley"));
+    runtime["wrio_skill_e"] = fighter.at("skills").at(1);
+    runtime["wrio_skill_extra"] = fighter.at("skills").at(0);
+    runtime["wrio_skill_q"] = fighter.at("energy_skill");
+    runtime["finale_weapon"] = unique(weapons.at(config.at("finale_affix")));
+    std::map<std::pair<std::string,std::string>,std::set<Id>> index;
+    {
+        const auto encounters = load("native-encounters.json");
+        for (const auto& [id,row] : encounters.at("monster_definitions").items())
+            if (row.contains("monsterName") && row.at("monsterName").is_string())
+                index[{"monster_definitions",row.at("monsterName")}].insert(std::stoul(id));
+        for (const auto& [id,row] : encounters.at("gadgets").items())
+            if (row.contains("gadget") && row.at("gadget").contains("jsonName") && row.at("gadget").at("jsonName").is_string())
+                index[{"gadgets",row.at("gadget").at("jsonName")}].insert(std::stoul(id));
+    }
+    const auto quests = load("all-quests.json");
+    for (const auto& [key, spec] : config.at("bindings").items()) {
+        const Id reference = spec.at("reference");
+        std::set<Id> candidates;
+        if (spec.at("table") == "quest") {
+            const auto& chains = quests.at("aq_chains");
+            if (chains.contains(spec.at("parent").template get<std::string>()))
+                for (const auto& step : chains.at(spec.at("parent").template get<std::string>()))
+                    if (step.at("order") == spec.at("order")) candidates.insert(step.at("sub").template get<Id>());
+        } else {
+            candidates = index[{spec.at("table"),spec.at("name")}];
+        }
+        runtime[key] = candidates.empty() || candidates.contains(reference) ? reference : unique(candidates);
+    }
+    return J{{"runtime",std::move(runtime)},{"source_version",build},{"values",std::move(values)},{"attacks",std::move(attacks)},{"wire",std::move(wire)}};
+}
 }
 
 #pragma endregion

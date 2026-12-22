@@ -3,7 +3,6 @@
   "sdk_bind": "127.0.0.1:32113",
   "database": "../data/fresh.sqlite",
   "protocol_profile": "../profiles/active",
-  "script": "../server/scripts/slice.luau",
   "signing_key": "keys/SigningKey.der",
   "client_keys": [{ "id": 5, "path": "client/5_Pub.der" }],
   "dispatch_key": "keys/dispatchKey.bin",

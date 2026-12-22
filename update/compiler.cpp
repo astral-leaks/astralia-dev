@@ -2589,10 +2589,10 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
         }
         wish_binding("ASTRALIA_WISH_FRAME_PATH",frames.prefix);
         wish_binding("ASTRALIA_WISH_FRAME_CHOICES",frames.candidates);
-        const auto pickups_path = workspace / "update/inputs/gameplay.json";
+        const auto pickups_path = workspace / "update/inputs/drops.json";
         if (fs::is_regular_file(pickups_path)) {
             try {
-                const auto& cfg = catalog::shared_input(workspace, "gameplay.json").at("gacha");
+                const auto& cfg = catalog::shared_input(workspace, "drops.json").at("banners");
                 if (cfg.contains("mixed")) {
                     const auto& tabs=cfg.at("tabs");
                     const auto parent=std::ranges::find_if(tabs,[&](const Json& tab){
@@ -2889,7 +2889,7 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
         resources_summary = compile_profile_resources(
             workspace, extra_inputs.resources_dir, bundle, build, std::move(base_catalogs), resources_path,
             red_point_supported ? client_ui.tutorial_id : 0, verified_creator, excel_tables,
-            native_wardrobe, placements, *resource_inputs);
+            native_wardrobe, placement_data, *resource_inputs, output);
         releasing_catalogs = resource_inputs->release_catalog_inputs();
         resources_summary["blossom_camps"]["boss_reward_previews"] = placement_data.boss_reward_previews;
         auto& codex = resources_summary.at("codex");
