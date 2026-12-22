@@ -1,0 +1,5 @@
+{
+  "game": "../../Game",
+  "wine": "../../Wine/bin/wine",
+  "prefix": "../../WinePrefix"
+}

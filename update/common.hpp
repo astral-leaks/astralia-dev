@@ -221,7 +221,7 @@ struct ProfileInputs {
 Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
                                const ProfileInputs& extra_inputs,
                                const std::string& build, const fs::path& output,
-                               bool force_overwrite = false);
+                               ProfileWorkspace& staging, bool force_overwrite, bool require_combat);
 
 }
 
@@ -2558,18 +2558,6 @@ inline constexpr auto combat_compiler = "compile-combat-resources.exe";
 inline constexpr auto combat_compiler = "compile-combat-resources";
 #endif
 
-inline void link_profile_combat(const std::filesystem::path& run, const std::filesystem::path& profile) {
-    namespace fs = std::filesystem;
-    const auto source = profile / "resources/combat";
-    if (!fs::is_directory(source) || fs::is_empty(source))
-        throw std::runtime_error("");
-#ifdef _WIN32
-    fs::copy(source, run / "combat", fs::copy_options::recursive);
-#else
-    fs::create_directory_symlink(fs::relative(source, run), run / "combat");
-#endif
-}
-
 inline bool write_profile_header(const std::filesystem::path& path, const std::string& bytes) {
     ProfileInput current(path);
     if (current && read_profile_bytes(current, path) == bytes) return true;
@@ -4433,15 +4421,109 @@ inline nlohmann::json latest_trial_pair(const nlohmann::json& trials, const nloh
 
 #pragma endregion
 
+#pragma region profile_workspace.hpp
+#pragma once
+
+#include <filesystem>
+#include <initializer_list>
+#include <random>
+#include <stdexcept>
+
+namespace astralia::update {
+namespace fs = std::filesystem;
+
+inline fs::path temporary_directory(const fs::path& root) {
+    fs::create_directories(root);
+    std::random_device source;
+    for (int i = 0; i < 64; ++i) {
+        const auto candidate = root / (".work-" + std::to_string(source()) + "-" + std::to_string(source()));
+        if (fs::create_directory(candidate)) return candidate;
+    }
+    throw std::runtime_error("");
+}
+
+class ProfileWorkspace {
+    bool owned = true;
+
+    static fs::path create(const fs::path& workspace, const fs::path& requested) {
+        if (requested.empty()) return temporary_directory(workspace / "target/update");
+        fs::create_directories(requested.parent_path());
+        if (!fs::create_directory(requested)) throw std::runtime_error("");
+        return requested;
+    }
+
+public:
+    const fs::path path;
+
+    explicit ProfileWorkspace(const fs::path& workspace, const fs::path& requested = {})
+        : path(create(workspace, requested)) {}
+    ProfileWorkspace(const ProfileWorkspace&) = delete;
+    ProfileWorkspace& operator=(const ProfileWorkspace&) = delete;
+
+    ~ProfileWorkspace() {
+        if (owned) {
+            std::error_code ec;
+            fs::remove_all(path, ec);
+        }
+    }
+
+    void keep() noexcept { owned = false; }
+
+    void check_output(const fs::path& output, std::initializer_list<fs::path> inputs = {}) const {
+        if (fs::is_symlink(fs::symlink_status(output))) throw std::runtime_error("");
+        auto outside = [](const fs::path& dir, const fs::path& item) {
+            if (item.empty()) return;
+            for (auto p = fs::weakly_canonical(item); !p.empty(); p = p.parent_path()) {
+                if (fs::exists(p) && fs::equivalent(dir, p)) throw std::runtime_error("");
+                if (p == p.root_path()) break;
+            }
+        };
+        outside(path, output);
+        if (fs::exists(output)) {
+            outside(output, path);
+            for (const auto& input : inputs) outside(output, input);
+        }
+    }
+
+    void publish(const fs::path& output, bool replace, bool require_combat) {
+        check_output(output);
+        const auto staged = path / "out";
+        const auto combat = staged / "resources/combat";
+        if (!fs::is_regular_file(staged / "manifest.json") ||
+            (require_combat && (!fs::is_directory(combat) || fs::is_empty(combat))))
+            throw std::runtime_error("");
+        const auto previous = path / "previous";
+        const bool existing = fs::exists(output);
+        if (existing) {
+            if (!replace || !fs::is_directory(output) || fs::exists(previous))
+                throw std::runtime_error("");
+            fs::rename(output, previous);
+        }
+        try {
+            fs::rename(staged, output);
+        } catch (...) {
+            if (existing) {
+                keep();
+                fs::rename(previous, output);
+                owned = true;
+            }
+            throw;
+        }
+    }
+};
+}
+
+#pragma endregion
+
 #pragma region update.hpp
 #pragma once
 
+#include "profile_workspace.hpp"
 #include <filesystem>
 #include <cstdint>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <string>
-#include <random>
 #ifndef _WIN32
 #include <sys/types.h>
 #endif
@@ -4469,13 +4551,6 @@ inline const std::string client_family_pattern = [] {
 inline constexpr char version_number_pattern[] = R"(([0-9]+\.[0-9]+\.[0-9]+))";
 inline const std::string client_build_pattern = client_family_pattern + "Win" + version_number_pattern;
 
-enum class InputMode { automatic, mini, ldiff };
-
-struct ClientInput {
-    InputMode mode;
-    bool offset_scan;
-};
-
 Json read_json(const fs::path& path);
 void write_json(const fs::path& path, const Json& value);
 std::string sha256(const fs::path& path);
@@ -4485,21 +4560,10 @@ int run(const std::vector<std::string>& args, const fs::path& log);
 pid_t spawn_logged(const std::vector<std::string>& args, const fs::path& log,
                    const fs::path& directory = {});
 #endif
-inline fs::path temporary_directory(const fs::path& root) {
-    std::random_device source;
-    for (int i = 0; i < 64; ++i) {
-        const auto candidate = root / (".work-" + std::to_string(source()) + "-" + std::to_string(source()));
-        if (fs::create_directory(candidate)) return candidate;
-    }
-    throw std::runtime_error("");
-}
 void require(bool condition);
 fs::path path_option(const Options& options, const std::string& key);
-fs::path prepare_client(const fs::path& input, const Options& options, const fs::path& root,
-                        const std::string& executable, const fs::path& ldiff_tool,
-                        ClientInput& selection);
-void complete_mini(const fs::path& rozelle, const fs::path& root,
-                   const fs::path& exe, const std::string& build, const Json& settings);
+fs::path prepare_client(const fs::path& input, const fs::path& root,
+                        const std::string& executable);
 std::string launch_client(const fs::path& rozelle, const fs::path& root,
                           const fs::path& exe, const Json& config);
 

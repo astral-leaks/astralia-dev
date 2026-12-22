@@ -18671,6 +18671,9 @@ pub async fn run_with_ready(
     )?;
     drop(seed);
     let store = SqliteStore::open(&config.database)?;
+    if let Some(directory) = config.database.parent() {
+        let _ = crate::gcg::BRAIN_DIRECTORY.set(directory.to_path_buf());
+    }
     let mut basic_features_store = SqliteStore::open(&config.database)?;
     let service = Service::new(exchange, store, limits.max_sessions)?.with_credential_key(credential);
     let (auth_tx, auth_rx) = mpsc::channel(64);

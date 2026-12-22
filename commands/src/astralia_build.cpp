@@ -245,14 +245,16 @@ int execute(Options options) {
         if (!options.prepare && !fs::is_regular_file(options.root / path_for("adapter") / "Cargo.toml"))
             throw std::runtime_error("");
     }
-    Lock lock(mizuki_storage(options.root) / "update.lock");
+    Lock lock(options.root / path_for("output") / "mizuki-update.lock");
     const auto storage = mizuki_storage(options.root),
+               tools = mizuki_layout::tools(options.root),
                host_tools = options.root / (path_for("output") + "/mizuki/host-integration"),
-               updates = storage / "updates";
+               updates = options.root / path_for("output") / "mizuki-integration/updates";
     const auto id = std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
-    const auto directory = options.resume ? storage / "resume" : updates / id, stage = directory / "workspace",
-               logs = options.root / (path_for("output") + "/logs/mizuki");
-    const auto client_inputs = storage / "client-inputs";
+    const auto directory = updates / id, stage = directory / "workspace", logs = directory / "logs";
+    fs::create_directories(updates);
+    if (!fs::create_directory(directory))
+        throw std::runtime_error("");
     UpdateScratch scratch{directory};
     Monitor monitor(directory, 11);
     std::signal(SIGINT, interrupt);
@@ -264,8 +266,8 @@ int execute(Options options) {
     };
     Json identity;
     try {
-        Lock staging_lock(options.root / (path_for("config") + "/staging-start.lock")),
-            official_lock(options.root / (path_for("config") + "/official-start.lock"));
+        Lock staging_lock(options.root / (path_for("output") + "/staging-start.lock")),
+            official_lock(options.root / (path_for("output") + "/official-start.lock"));
         if (fs::exists(options.root / (path_for("config") + "/official-swap.json")))
             throw std::runtime_error("");
         const auto pending = storage / "pending-deployment.json";
@@ -296,7 +298,8 @@ int execute(Options options) {
             }
             options.dump = normalize_dump_input(options.dump);
             identity = capture_identity(options.dump);
-            options.exe = select_executable(options.exe, game, identity, fs::path{});
+            options.exe = select_executable(options.exe, game, identity,
+                mizuki_paths::configured_path(config_path, cfg.value("mizuki_executable", std::string{})));
             if (options.exe.empty()) {
                 if (options.noninteractive)
                     throw std::runtime_error("");
@@ -411,7 +414,7 @@ int execute(Options options) {
             for (const auto &binding : contracts.at("bindings"))
                 if (binding.contains("seed_only"))
                     throw std::runtime_error("");
-            const auto destination = mizuki_storage(stage) / "metadata/generated";
+            const auto destination = mizuki_layout::generated(stage);
             for (const auto &file : generated_files()) {
                 if (!fs::file_size(generation / file))
                     throw std::runtime_error("");
@@ -491,7 +494,7 @@ int execute(Options options) {
                         stage / (path_for("adapter")), logs / "adapter-build.log", monitor,
                         {{"CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER", compiler.string()},
                          {"MIZUKI_TARGET_EXECUTABLE", options.exe.filename().string()},
-                         {"MIZUKI_GENERATED_DIR", (mizuki_storage(stage) / "metadata/generated").string()}});
+                         {"MIZUKI_GENERATED_DIR", mizuki_layout::generated(stage).string()}});
             atomic_copy(cargo_target / "x86_64-pc-windows-gnu/release/ext.dll", artifact);
         });
         std::string artifact_hash;
@@ -502,8 +505,8 @@ int execute(Options options) {
                 if (!actual.count(name))
                     throw std::runtime_error("");
             artifact_hash = hash(selected);
-            const auto retained = options.no_deploy ? directory / "artifacts/client-adapter.dll"
-                                                    : options.root / (path_for("config") + "/client-adapter.dll");
+            const auto retained = options.no_deploy ? options.root / path_for("output") / "mizuki/artifacts/client-adapter.dll"
+                                                    : tools / "client-adapter.dll";
             if (options.no_deploy) {
                 fs::create_directories(retained.parent_path());
                 atomic_copy(selected, retained);
@@ -529,20 +532,20 @@ int execute(Options options) {
                 save_metadata(cache, metadata_key, generation);
             if (!options.no_deploy) {
                 for (const auto &file : generated_files())
-                    transaction.add(mizuki_storage(stage) / "metadata/generated" / file.filename(),
-                                    storage / "metadata/generated" / file.filename());
-                transaction.add(generation / archive_file, storage / "live/metadata/beyond-archive-bindings.json");
+                    transaction.add(mizuki_layout::generated(stage) / file.filename(),
+                                    mizuki_layout::generated(options.root) / file.filename());
+                transaction.add(generation / archive_file, storage / "metadata/beyond-archive-bindings.json");
 #ifndef _WIN32
-                transaction.add(host_build / "mizuki", options.root / (path_for("config") + "/runtime/mizuki-cli"));
-                transaction.add(host_build / "mizuki_screen_preset", storage / "deployed/screen/screen-preset");
+                transaction.add(host_build / "mizuki", tools / "mizuki-cli");
+                transaction.add(host_build / "mizuki_screen_preset", tools / "screen-preset");
 #endif
-                transaction.add(windows_build / "mizuki.exe", storage / "deployed/screen/mizuki.exe");
+                transaction.add(windows_build / "mizuki.exe", tools / "mizuki.exe");
                 transaction.add(stage / (path_for("adapter") + "/astrolabe.exports"),
                                 options.root / (path_for("adapter") + "/astrolabe.exports"));
-                transaction.add(artifact, options.root / (path_for("config") + "/client-adapter.dll"));
+                transaction.add(artifact, tools / "client-adapter.dll");
                 const auto staged = mizuki_paths::launch_directory(options.root, options.exe) /
                                     (options.exe.stem().string() + "_Data") / "Plugins/Astrolabe.dll";
-                deployment.plan(transaction, artifact, staged, storage / "originals");
+                deployment.plan(transaction, artifact, staged, options.root / path_for("config") / "official-backups");
                 auto inputs = read_json(directory / "inputs.json");
                 inputs["original"] = deployment.backup.string();
                 atomic_json(directory / "inputs.json", inputs);
@@ -550,7 +553,7 @@ int execute(Options options) {
                 receipt["installations"][target.string()] = {{"before_sha256", original_hash},
                                                              {"installed_sha256", artifact_hash},
                                                              {"exe_sha256", exe_hash}};
-                receipt["adapter_artifact"] = (path_for("config") + "/runtime/client-route-adapter.dll");
+                receipt["adapter_artifact"] = (tools / "client-adapter.dll").lexically_relative(options.root).generic_string();
                 auto config = read_json(options.root / (path_for("config") + "/client-runtime.json"));
                 std::error_code game_error;
                 if (!fs::equivalent(
@@ -565,13 +568,11 @@ int execute(Options options) {
                     transaction.add(directory / "client-runtime.json",
                                     options.root / (path_for("config") + "/client-runtime.json"));
                 }
-                transaction.add(artifact,
-                                options.root / (path_for("config") + "/runtime/client-route-adapter.dll"));
-                transaction.add(directory / "inputs.json", client_inputs / "inputs.json");
+                transaction.add(directory / "inputs.json", storage / "inputs.json");
                 receipt["target"] = target.string();
                 receipt["before_sha256"] = original_hash;
                 receipt["installed_sha256"] = artifact_hash;
-                receipt["update_inputs"] = client_inputs.string();
+                receipt["update_inputs"] = storage.lexically_relative(options.root).generic_string();
                 adapter["sha256"] = artifact_hash;
                 atomic_json(directory / "client-dll-receipt.json", receipt);
                 atomic_json(directory / "client-adapter.json", adapter);
@@ -799,20 +800,9 @@ int profile_tools(const fs::path &root, const Options &opt, const std::string &t
     };
     bool rebuild = !ensure;
     std::map<std::string, fs::path> programs;
-    const auto rozelle = root.parent_path() / "rozelle";
-    const auto sophon = rozelle / "src/sophon";
-    if (tools == "ldiff") {
-        programs.emplace("ldiff-apply", sophon / "offline.cpp");
-        for (auto file : {"CMakeLists.txt", "main.cpp", "asset_filter.hpp", "manifest.cpp", "sophon.hpp"})
-            rebuild |= stale(bin / "ldiff-apply", sophon / file);
-        for (const auto &entry : fs::recursive_directory_iterator(rozelle / "deps/hdiffpatch"))
-            if (entry.is_regular_file())
-                rebuild |= stale(bin / "ldiff-apply", entry.path());
-    } else {
-        for (auto file : {"CMakeLists.txt", "compiler.cpp", "common.hpp", "resources.cpp", "bag.cpp", "ugc.cpp"})
-            rebuild |= stale(compiler, src / file);
-        rebuild |= stale(compiler, root / path_for("driver") / "astralia_build.hpp");
-    }
+    for (auto file : {"CMakeLists.txt", "compiler.cpp", "common.hpp", "resources.cpp", "bag.cpp", "ugc.cpp"})
+        rebuild |= stale(compiler, src / file);
+    rebuild |= stale(compiler, root / path_for("driver") / "astralia_build.hpp");
     if (tools == "profile")
         programs = {
             {"compile-avatars", src / "resources.cpp"},
@@ -862,15 +852,14 @@ int profile_tools(const fs::path &root, const Options &opt, const std::string &t
         opt.jobs > 0 ? static_cast<unsigned>(opt.jobs) : std::clamp(std::thread::hardware_concurrency(), 1u, 10u);
     rc = run_process(root,
                      {"cmake", "--build", pattern, "--parallel", std::to_string(jobs), "--target",
-                      tools == "ldiff" ? "ldiff-apply" : "profile-tools"},
+                      "profile-tools"},
                      env, opt.dry_run);
     if (rc || opt.dry_run)
         return rc;
     std::vector<std::string> outputs;
     for (const auto &[name, _] : programs)
         outputs.push_back(name);
-    if (tools != "ldiff")
-        outputs.push_back("astralia-update");
+    outputs.push_back("astralia-update");
     for (auto &name : outputs) {
         name = program(name);
         if (!fs::is_regular_file(cleanup.work / name))
@@ -1013,8 +1002,6 @@ int execute_scope(const fs::path &root, const std::string &scope, const Options 
 #else
         rc = run_process(root, {"./" + path_for("start"), "--build-launcher"}, {}, opt.dry_run);
 #endif
-    } else if (scope == "ensure-ldiff" || scope == "update:ldiff-apply") {
-        rc = profile_tools(root, opt, "ldiff", scope == "ensure-ldiff");
     } else if (scope == "official-start") {
         rc = build_cmake_target(root, root / path_for("driver"), root / path_for("output") / "commands",
                                 "astralia-official-start", opt);
@@ -1024,6 +1011,8 @@ int execute_scope(const fs::path &root, const std::string &scope, const Options 
                                 root / (path_for("output") + "/mizuki-integration"), "mizuki", opt);
 #else
         std::vector<std::string> cmd = {"rustc",
+                                        "--target",
+                                        "x86_64-apple-darwin",
                                         "--edition",
                                         "2024",
                                         "-O",

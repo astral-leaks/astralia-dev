@@ -254,7 +254,7 @@ inline const std::string web = "hk4e/event/e20190909gacha-v2/";
 inline const std::string locale = "admin/mi18n/hk4e_cn/";
 
 inline std::map<std::string, std::string> collect() {
-    const fs::path root = "local/runtime/wish-web";
+    const fs::path root = "unique/wish-web";
     std::map<std::string, std::string> files;
     bool japanese = false;
     for (auto &entry : fs::recursive_directory_iterator(root)) {
@@ -1041,7 +1041,7 @@ constexpr size_t payload_overhead = layers * (magic.size() + nonce_size + tag_si
 constexpr size_t envelope_size = 32 + payload_overhead;
 constexpr size_t block = 1024u * 1024;
 constexpr size_t max_pack = 512u << 20, max_plain = 128u << 20, max_index = 8u << 20;
-constexpr auto key_dir = "local/windows-release-keys";
+constexpr auto key_dir = "unique/windows-release-keys";
 
 inline Bytes sign(View content) {
     auto secret = read_bytes(fs::path(key_dir) / "signing-v2.bin");

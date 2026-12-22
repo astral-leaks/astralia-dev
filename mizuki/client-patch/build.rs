@@ -9,7 +9,7 @@ fn main() {
     let feature_sources = ["../mizuki.cpp"];
     let mut native = cc::Build::new();
     let generated = std::env::var("MIZUKI_GENERATED_DIR")
-        .unwrap_or_else(|_| "../build/generated".to_owned());
+        .unwrap_or_else(|_| "../../target/mizuki-integration/generated".to_owned());
     native.include(&generated);
     println!("cargo:rerun-if-env-changed=MIZUKI_GENERATED_DIR");
     println!("cargo:rerun-if-changed={generated}");

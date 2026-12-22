@@ -710,6 +710,25 @@ pub mod discovery {
         #[serde(default, alias = "dispatchSeed")]
         dispatch_seed: Option<String>,
     }
+    fn compatible_build(profile: &str, requested: &str) -> bool {
+        if profile == requested {
+            return true;
+        }
+        fn parts(build: &str) -> Option<(u32, u32, u32)> {
+            let version = build
+                .strip_prefix("CNCBWin")
+                .or_else(|| build.strip_prefix("OSCBWin"))?;
+            let mut parts = version.split('.');
+            let major = parts.next()?.parse().ok()?;
+            let minor = parts.next()?.parse().ok()?;
+            let patch = parts.next()?.parse().ok()?;
+            parts.next().is_none().then_some((major, minor, patch))
+        }
+        match (parts(profile), parts(requested)) {
+            (Some((a, b, c)), Some((x, y, z))) => a == x && b == y && c / 10 == z / 10,
+            _ => false,
+        }
+    }
     pub(crate) async fn list(State(g): State<Gateway>) -> Response {
         match g.region {
             Some(region) => region.list.to_string().into_response(),
@@ -762,7 +781,7 @@ pub mod discovery {
         if name != region.name.as_ref() {
             return StatusCode::NOT_FOUND.into_response();
         }
-        if region.client_build.as_ref() != query.version || query.key_id == 0 {
+        if !compatible_build(region.client_build.as_ref(), &query.version) || query.key_id == 0 {
             return StatusCode::BAD_REQUEST.into_response();
         }
         let (reply, result) = tokio::sync::oneshot::channel();

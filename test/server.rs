@@ -6,6 +6,9 @@ use astralia_world::world::chat::{Action, Chat};
 use bytes::BytesMut;
 use std::{fs, path::PathBuf};
 
+#[path = "../server/astralia-server/src/settings.rs"]
+mod settings;
+
 type Result = std::result::Result<(), Box<dyn std::error::Error>>;
 
 struct Directory(PathBuf);
@@ -84,6 +87,35 @@ fn persistence() -> Result {
     assert_eq!(first.item, 2);
     assert_eq!(history(player, first.id)?.pop().ok_or("")?.item, 1);
     assert!(history(PlayerId(2), 0)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn profile_selection() -> Result {
+    let dir = Directory::new()?;
+    let base = dir.0.join("config");
+    fs::create_dir(&base)?;
+    let profiles = base.join("../profiles");
+    let active = profiles.join("active");
+    let generated = profiles.join("generated");
+    fs::create_dir_all(&generated)?;
+    assert!(settings::profile(&base, &active).is_err());
+    for (build, deployable) in [("1", true), ("2", true), ("3", false)] {
+        let path = generated.join(build);
+        fs::create_dir_all(path.join("resources"))?;
+        let manifest = serde_json::json!({"client_build": build, "deployable": deployable});
+        fs::write(path.join("manifest.json"), serde_json::to_vec(&manifest)?)?;
+        fs::write(path.join("wire-profile.json"), b"{}")?;
+        if build != "2" {
+            fs::write(path.join("resources/bootstrap.json"), b"{}")?;
+        }
+    }
+    assert_eq!(settings::profile(&base, &active)?, generated.join("1"));
+    fs::write(generated.join("2/resources/bootstrap.json"), b"{}")?;
+    assert!(matches!(settings::profile(&base, &active), Err(e) if e.kind() == std::io::ErrorKind::InvalidInput));
+    assert_eq!(settings::profile(&base, &generated.join("2"))?, generated.join("2"));
+    fs::create_dir(&active)?;
+    assert_eq!(settings::profile(&base, &active)?, active);
     Ok(())
 }
 

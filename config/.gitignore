@@ -1,10 +1,4 @@
 /*
 !/.gitignore
 !/config.json
-!/standard/
-/standard/*
-!/standard/manifest.json
-!/standard/SigningKey.der
-!/standard/sdk-private.der
-!/standard/dispatchKey.bin
-!/standard/dispatchSeed.bin
+!/client-runtime.example.json

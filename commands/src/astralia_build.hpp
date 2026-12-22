@@ -531,19 +531,22 @@ struct Runtime {
 namespace mizuki_layout {
 namespace fs = std::filesystem;
 
-inline fs::path live_root(const fs::path &project) {
-    return project / (path_for("config") + "/runtime/mizuki/live");
+inline fs::path storage(const fs::path &project) {
+    return project / path_for("config") / "mizuki";
 }
 
-inline fs::path feature_state(const fs::path &project, const std::string &feature) {
-    if (feature == "screen")
-        return project / (path_for("config") + "/runtime/mizuki/deployed") / feature;
-    return live_root(project) / feature / "private";
+inline fs::path generated(const fs::path &project) {
+    return project / path_for("output") / "mizuki-integration/generated";
+}
+
+inline fs::path tools(const fs::path &project) {
+    return project / path_for("output") / "host-tools";
 }
 
 inline void prepare_live_layout(const fs::path &project) {
-    for (const char *feature : {"menu", "mouse teleport", "screen"})
-        fs::create_directories(feature_state(project, feature));
+    for (const char *feature : {"menu", "mouse teleport"})
+        fs::create_directories(storage(project) / feature / "private");
+    fs::create_directories(tools(project));
 }
 }
 
@@ -1034,7 +1037,7 @@ inline void copy_update_sources(const fs::path &root, const fs::path &stage, con
     }
 }
 
-inline fs::path mizuki_storage(const fs::path &root) { return root / (path_for("config") + "/runtime/mizuki"); }
+inline fs::path mizuki_storage(const fs::path &root) { return mizuki_layout::storage(root); }
 
 inline bool needs_update_recovery(const fs::path &directory) {
     const auto journal = directory / "transaction/journal.json";
@@ -1047,10 +1050,7 @@ inline bool needs_update_recovery(const fs::path &directory) {
 inline void clean_update_scratch(const fs::path &directory) {
     if (needs_update_recovery(directory))
         return;
-    for (const auto *folder : {"workspace", "build", "input"})
-        fs::remove_all(directory / folder);
-    fs::remove(directory / "original.dll");
-    fs::remove_all(directory / "transaction");
+    fs::remove_all(directory);
 }
 
 inline void prune_update_runs(const fs::path &updates, fs::path keep = {}) {
@@ -1075,6 +1075,8 @@ struct UpdateScratch {
     ~UpdateScratch() {
         try {
             clean_update_scratch(directory);
+            std::error_code error;
+            fs::remove(directory.parent_path(), error);
         } catch (const std::exception &error) {
         }
     }

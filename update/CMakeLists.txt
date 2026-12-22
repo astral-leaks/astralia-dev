@@ -12,25 +12,16 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(ASTRALIA_TOOLS "all" CACHE STRING "")
-set_property(CACHE ASTRALIA_TOOLS PROPERTY STRINGS all compiler protocol profile combat resources ugc bag ldiff)
-if(NOT ASTRALIA_TOOLS MATCHES "^(all|compiler|protocol|profile|combat|resources|ugc|bag|ldiff)$")
+set_property(CACHE ASTRALIA_TOOLS PROPERTY STRINGS all compiler protocol profile combat resources ugc bag)
+if(NOT ASTRALIA_TOOLS MATCHES "^(all|compiler|protocol|profile|combat|resources|ugc|bag)$")
   message(FATAL_ERROR "ASTRALIA_TOOLS")
 endif()
 
-if(NOT ASTRALIA_TOOLS STREQUAL "all" AND NOT ASTRALIA_TOOLS STREQUAL "ldiff"
+if(NOT ASTRALIA_TOOLS STREQUAL "all"
    AND CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang)$")
   add_compile_options("$<$<AND:$<CONFIG:Release>,$<COMPILE_LANGUAGE:CXX>>:-Oz>")
   include(CheckCXXCompilerFlag)
   check_cxx_compiler_flag("-mllvm;-inline-threshold=5" ASTRALIA_INLINE_THRESHOLD)
-endif()
-
-set(ROZELLE_ROOT "${base}/../../rozelle" CACHE PATH "")
-if(ASTRALIA_TOOLS STREQUAL "ldiff" OR (ASTRALIA_TOOLS STREQUAL "all" AND EXISTS "${ROZELLE_ROOT}/src/sophon/CMakeLists.txt"))
-  add_subdirectory("${ROZELLE_ROOT}/src/sophon" sophon)
-  set_target_properties(ldiff-apply PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
-  if(ASTRALIA_TOOLS STREQUAL "ldiff")
-    return()
-  endif()
 endif()
 
 find_package(nlohmann_json CONFIG REQUIRED)
@@ -103,6 +94,14 @@ foreach(unit IN LISTS old_units)
 endforeach()
 
 find_package(Threads REQUIRED)
+if(BUILD_TESTING)
+  enable_testing()
+  add_executable(profile_workspace_test "${base}/../test/profile_workspace.cpp")
+  if(MINGW)
+    target_link_options(profile_workspace_test PRIVATE -static)
+  endif()
+  add_test(NAME profile_workspace COMMAND profile_workspace_test)
+endif()
 add_library(profile-json STATIC ${units}/profile_json.cpp)
 target_link_libraries(profile-json PUBLIC nlohmann_json::nlohmann_json)
 target_compile_definitions(profile-json PUBLIC ASTRALIA_SHARED_JSON)
@@ -189,7 +188,6 @@ endif()
 file(GLOB _LUA53_CANDIDATES
   "$ENV{HOME}/.cargo/registry/src/*/lua-src-*/lua-5.3.6"
   "$ENV{USERPROFILE}/.cargo/registry/src/*/lua-src-*/lua-5.3.6"
-  "${base}/../local/update-inputs/lua-5.3.6"
 )
 if(NOT LUA53_SOURCE_DIR AND _LUA53_CANDIDATES)
   list(GET _LUA53_CANDIDATES 0 LUA53_SOURCE_DIR)

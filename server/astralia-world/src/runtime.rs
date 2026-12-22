@@ -2870,7 +2870,9 @@ mod map_bridge {
             {
                 return root.to_path_buf();
             }
-            let has_root = |p: &std::path::Path| p.join("mizuki").is_dir();
+            let has_root = |p: &std::path::Path| {
+                p.join("commands/astralia.paths").is_file() || p.join("unique/mizuki").is_dir() || p.join("mizuki").is_dir()
+            };
             let cwd = std::env::current_dir().unwrap_or_default();
             if has_root(&cwd) {
                 return cwd;
@@ -2888,8 +2890,13 @@ mod map_bridge {
 
         fn path(&self) -> std::path::PathBuf {
             let root = Self::project_root();
-            let live = root.join("local/runtime/mizuki/live");
-            let state = if live.is_dir() { live } else { root.join("mizuki") };
+            let state = if root.join("commands/astralia.paths").is_file() || root.join("unique/mizuki").is_dir() {
+                root.join("unique/mizuki")
+            } else if root.join("mizuki").is_dir() {
+                root.join("mizuki")
+            } else {
+                root.join("data/mizuki")
+            };
             state.join("mouse teleport/private/warp")
         }
 
@@ -2904,21 +2911,15 @@ mod map_bridge {
                 {
                     return helper;
                 }
-                root.join("local/runtime/mizuki/deployed/screen/mizuki.exe")
+                root.join("target/host-tools/mizuki.exe")
             }
             #[cfg(not(windows))]
             {
-                let current = root.join("local/runtime/mizuki-cli");
+                let current = root.join("target/host-tools/mizuki-cli");
                 if current.is_file() {
                     return current;
                 }
-                let packaged = root.join("local/runtime/astralia-warp-bridge");
-                if !packaged.is_file()
-                    && let Some(p) = std::env::var_os("ASTRALIA_WARP_HELPER")
-                {
-                    return std::path::PathBuf::from(p);
-                }
-                packaged
+                std::env::var_os("ASTRALIA_WARP_HELPER").map_or(current, std::path::PathBuf::from)
             }
         }
         fn run(

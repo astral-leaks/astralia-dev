@@ -898,7 +898,7 @@ void game() {
     SetEnvironmentVariableW(L"ASTRALIA_LOCAL_LOGIN_JSON", response.empty() ? nullptr : wide(response).c_str());
     SetEnvironmentVariableW(
         L"MIZUKI_ROOT",
-        (fs::is_directory(root / L"mizuki") ? root / L"mizuki" : root / L"local" / L"mizuki").c_str());
+        (fs::is_directory(root / L"mizuki") ? root / L"mizuki" : root / L"data" / L"mizuki").c_str());
     SetEnvironmentVariableW(L"MIZUKI_MODE", L"apply");
     SetEnvironmentVariableW(L"MIZUKI_DISPATCH_URL", L"http://127.0.0.1:32113");
     SetEnvironmentVariableW(L"MIZUKI_LOG", (root / L"client-patch-runtime.log").c_str());

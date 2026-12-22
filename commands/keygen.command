@@ -4,8 +4,8 @@ set -eu
 umask 077
 cd "$(dirname "$0")/.."
 if [ -x bin/keygen ]; then
-    exec bin/keygen init --output config/keys
+    exec bin/keygen init --output unique/keys
 fi
 export PATH="$HOME/.cargo/bin:$PATH"
 cd server
-exec cargo run --quiet --locked --features astralia-infra/vendored-crypto --bin astralia-keygen -- init --output ../config/keys
+exec cargo run --quiet --locked --features astralia-infra/vendored-crypto --bin astralia-keygen -- init --output ../unique/keys

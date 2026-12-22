@@ -2187,20 +2187,17 @@ pub(crate) mod screen_control {
             for helper in std::iter::once(bin.join("mizuki.exe")).chain(
                 executable
                     .ancestors()
-                    .map(|dir| dir.join("local/runtime/mizuki/deployed/screen/mizuki.exe")),
+                    .map(|dir| dir.join("target/host-tools/mizuki.exe")),
             ) {
                 if helper.is_file() {
                     return std::process::Command::new(helper).arg(preset.to_string()).output();
                 }
             }
         }
-        let root = executable.ancestors().nth(3).ok_or_else(|| std::io::Error::other(""))?;
-        let shared = root.join("local/runtime/mizuki/deployed/screen/screen-preset");
-        let helper = if shared.is_file() {
-            shared
-        } else {
-            root.join("mizuki/screen/private/screen-preset")
-        };
+        let helper = executable.ancestors()
+            .map(|dir| dir.join("target/host-tools/screen-preset"))
+            .find(|path| path.is_file())
+            .ok_or_else(|| std::io::Error::other(""))?;
         std::process::Command::new(helper).arg(preset.to_string()).output()
     }
 }

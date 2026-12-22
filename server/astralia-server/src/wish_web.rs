@@ -89,7 +89,7 @@ impl WishWeb {
         #[cfg(feature = "protected-distribution")]
         let assets = PathBuf::from("server/wish-web");
         #[cfg(not(feature = "protected-distribution"))]
-        let assets = database.with_file_name("runtime").join("wish-web");
+        let assets = database.with_file_name("wish-web");
         let page_dir = ["", "web/", "hk4e/event/e20190909gacha-v2/"]
             .into_iter()
             .find(|dir| distribution::is_file(&assets.join(dir).join(INDEX)))

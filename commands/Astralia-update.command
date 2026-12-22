@@ -56,7 +56,6 @@ fi
 if [[ "$1" == --build ]]; then
   exec "$binary" "$@"
 fi
-export ASTRALIA_UPDATE_BUILD_COMMAND="$binary"
 "$binary" --prepare-update "$@" >/dev/null 2>&1
 update="$PWD/target/update/bin/astralia-update"
 root="$PWD"

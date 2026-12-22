@@ -143,158 +143,30 @@ std::set<std::string> wine_pids(const std::vector<std::string>& wine, const fs::
 #endif
 }
 
-fs::path prepare_client(const fs::path& input, const Options& options, const fs::path& root,
-                        const std::string& executable, const fs::path& ldiff_tool,
-                        ClientInput& selection) {
+fs::path prepare_client(const fs::path& input, const fs::path& root,
+                        const std::string& executable) {
     const auto log = root / "prepare.log";
     const bool exe_input = fs::is_regular_file(input) && lower(input.extension().string()) == ".exe";
     const bool archive = fs::is_regular_file(input) && !exe_input;
     const auto package = archive ? unpack(input, root, log) : input;
-    const auto manifest = package / "manifest";
-    const bool ldiff = fs::is_regular_file(manifest) && fs::is_directory(package / "ldiff");
-    if (selection.mode == InputMode::automatic) {
-        selection.mode = ldiff ? InputMode::ldiff : InputMode::mini;
-    }
-    require((selection.mode == InputMode::ldiff) == ldiff);
+    require(!(fs::is_regular_file(package / "manifest") && fs::is_directory(package / "ldiff")));
 
     auto client_root = root / "client";
-    if (ldiff) {
-        const auto base = path_option(options, "--base");
-        auto reference = path_option(options, "--reference");
-        if (fs::is_regular_file(package / "pkg_version") &&
-            (reference.empty() || options.contains("--default-reference"))) {
-            reference = package;
-        }
-        require(fs::is_directory(base));
-        require(!reference.empty() && fs::is_regular_file(reference / "pkg_version"));
-        require_outside(root, base);
-
-        if (const auto build = std::getenv("ASTRALIA_UPDATE_BUILD_COMMAND"); build && *build) {
-            require(run({build, "ensure-ldiff"}, log) == 0);
-        }
-        require(fs::is_regular_file(ldiff_tool));
-        copy_client_tree(base, client_root);
-        for (const std::string operation : {"apply", "verify"}) {
-            std::vector<std::string> args{ldiff_tool.string(), operation,
-                "--staging", client_root.string(), "--ref", reference.string(),
-                "--ldiff", (package / "ldiff").string(), "--manifest", manifest.string(),
-                "--skip-video-assets", "--require-target", executable};
-            if (operation == "apply") {
-                args.insert(args.end(), {"--patch-source", base.string(), "--out",
-                    (root / "ldiff-apply.tsv").string()});
-                if (fs::is_regular_file(base / "pkg_version")) {
-                    args.insert(args.end(), {"--old-manifest", (base / "pkg_version").string(),
-                                            "--prune-stale"});
-                }
-            }
-            require(run(args, log) == 0);
-        }
-        fs::copy_file(reference / "pkg_version", client_root / "pkg_version",
-                      fs::copy_options::overwrite_existing);
-    } else if (exe_input) {
+    if (exe_input) {
         check_client(input, executable);
-        if (!selection.offset_scan) {
-            return input;
-        }
-        fs::create_directory(client_root);
-        fs::copy_file(input, client_root / executable);
+        return input;
+    }
+    require(fs::is_directory(package));
+    if (archive) {
+        client_root = package;
     } else {
-        require(fs::is_directory(package));
-        if (archive) {
-            client_root = package;
-        } else {
-            require_outside(root, package);
-            const auto folder = find_client(package, executable).parent_path();
-            copy_client_tree(folder, client_root);
-        }
+        require_outside(root, package);
+        const auto folder = find_client(package, executable).parent_path();
+        copy_client_tree(folder, client_root);
     }
     const auto exe = find_client(client_root, executable);
     check_client(exe, executable);
     return fs::canonical(exe);
-}
-
-void complete_mini(const fs::path& rozelle, const fs::path& root,
-                   const fs::path& exe, const std::string& build, const Json& settings) {
-    const auto report = root / "endpoint-offsets.json";
-    const auto scan_log = root / "offset-scan.log";
-    const auto scanner = rozelle / "build/client-endpoint-scan"
-#ifdef _WIN32
-        ".exe"
-#endif
-        ;
-    std::vector<std::string> scan{scanner.string(), report.string(), exe.string()};
-    const auto data = exe.parent_path() / (exe.stem().string() + "_Data");
-    for (const auto& folder : {data / "Managed/Metadata", data / "Native/Data/Metadata"}) {
-        for (const auto& name : {"global-metadata.dat", "startup-metadata.dat"}) {
-            if (fs::is_regular_file(folder / name)) {
-                scan.push_back((folder / name).string());
-            }
-        }
-    }
-    for (const auto& name : {"mhypbase.dll", "MHYPBase.dll", "UnityPlayer.dll"}) {
-        const auto dll = exe.parent_path() / name;
-        if (fs::is_regular_file(dll) && std::none_of(scan.begin() + 2, scan.end(),
-            [&](const auto& path) { return fs::equivalent(dll, path); })) {
-            scan.push_back(dll.string());
-        }
-    }
-    require(run(scan, scan_log) == 0);
-    Json versions = Json::array(), endpoints = Json::array();
-    const std::regex version_pattern("(?:^|[^A-Za-z0-9_.])(" + client_build_pattern + ")(?:$|[^A-Za-z0-9_.])");
-    const auto scans = read_json(report);
-    for (const auto& file : scans) {
-        for (const auto& hit : file.at("hits")) {
-            const auto content = hit.at("text").get<std::string>();
-            std::smatch match;
-            if (std::regex_search(content, match, version_pattern) && match[1] == build) {
-                auto marked = hit;
-                marked["file"] = file.at("file");
-                versions.push_back(std::move(marked));
-            }
-            if (content.find("query_cur_region") != std::string::npos ||
-                (content.starts_with("https://") && lower(content).find("dispatch") != std::string::npos)) {
-                auto marked = hit;
-                marked["file"] = file.at("file");
-                endpoints.push_back(std::move(marked));
-            }
-        }
-    }
-    write_json(root / "offset-selection.json",
-               {{"build", build}, {"version_offsets", versions}, {"dispatch_candidates", endpoints}});
-    require(!versions.empty());
-
-    const auto tool = rozelle / "build/rozelle-sophon"
-#ifdef _WIN32
-        ".exe"
-#endif
-        ;
-    const auto log = root / "complete-client.log";
-    require(fs::is_regular_file(tool));
-    const auto version = build.substr(7);
-    std::vector<std::string> args{tool.string(), "auto-update", "--channel", "genshin",
-        "--region", build.substr(0, 4), "--tag", version, "--expect-tag", version,
-        "--exact-tag", "--skip-video-assets", "--verify-disk-md5", "--no-list-assets",
-        "--require-asset", exe.filename().string(), "--game-dir", exe.parent_path().string(),
-        "--work-dir", (root / "sophon").string()};
-    for (const auto& [key, flag] : std::map<std::string, std::string>{
-             {"cookie_file", "--cookie-file"}, {"tester_file", "--tester-file"},
-             {"headers_file", "--headers-file"}, {"channels_file", "--channels-file"}}) {
-        if (settings.contains(key)) {
-            args.insert(args.end(), {flag, (rozelle / settings.at(key).get<std::string>()).string()});
-        }
-    }
-    for (const auto& key : {"branch", "game_id", "launcher_id", "plat_app"}) {
-        if (settings.contains(key)) {
-            auto flag = "--" + std::string(key);
-            std::replace(flag.begin(), flag.end(), '_', '-');
-            args.insert(args.end(), {flag, settings.at(key).get<std::string>()});
-        }
-    }
-    if (settings.value("stoken_login", false)) {
-        args.push_back("--stoken-login");
-    }
-    require(run(args, log) == 0);
-    check_client(exe, exe.filename().string());
 }
 
 #ifndef _WIN32
@@ -1339,20 +1211,9 @@ std::string detect_bundle_build(const fs::path&, const fs::path& input,
 Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
                                const ProfileInputs& extra_inputs,
                                const std::string& explicit_build, const fs::path& explicit_output,
-                               bool force_overwrite) {
+                               ProfileWorkspace& staging, bool force_overwrite, bool require_combat) {
     const auto& translations = extra_inputs.translations;
     const auto& against = extra_inputs.against;
-
-    const auto staging_parent = workspace / "target/update/work";
-    fs::create_directories(staging_parent);
-    auto tmp_str = temporary_directory(staging_parent);
-    struct Cleanup {
-        fs::path path;
-        ~Cleanup() {
-            std::error_code ec;
-            fs::remove_all(path, ec);
-        }
-    } staging{tmp_str};
 
     std::vector<std::uint8_t> executable_bytes;
     std::shared_future<std::string> executable_hash;
@@ -1477,6 +1338,9 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     }
 
     fs::path output = explicit_output.empty() ? (workspace / "profiles/generated" / build) : explicit_output;
+    staging.check_output(output, {input, extra_inputs.translations, extra_inputs.against,
+        extra_inputs.transforms_json, extra_inputs.crypto_json, extra_inputs.symbols_json,
+        extra_inputs.metadata_path, extra_inputs.client_exe, extra_inputs.resources_dir, extra_inputs.combat_defaults});
     if (fs::exists(fs::symlink_status(output))) {
         require(force_overwrite);
     }
@@ -3102,16 +2966,9 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     };
     write_json(out_stage / "manifest.json", manifest);
 
-    const auto backup = staging.path / "previous";
-    if (force_overwrite && fs::exists(fs::symlink_status(output))) {
-        fs::rename(output, backup);
-    }
-    try {
-        fs::rename(out_stage, output);
-    } catch (...) {
-        if (fs::exists(backup)) fs::rename(backup, output);
-        throw;
-    }
+    if (require_combat)
+        require(manifest.at("resources_summary").at("combat").at("enabled").get<bool>());
+    staging.publish(output, force_overwrite, require_combat);
     return manifest;
 }
 
@@ -3300,7 +3157,7 @@ fs::path path_option(const Options& options, const std::string& key) {
 namespace {
 
 using Clock = std::chrono::steady_clock;
-enum Step { Prepare, CompleteClient, Launch, Dump, Restore, Protocol, Resources, Build, Deploy };
+enum Step { Prepare, Launch, Dump, Restore, Protocol, Resources, Build, Deploy };
 
 struct Stage {
     std::string name;
@@ -3313,7 +3170,7 @@ struct Stage {
 class Progress {
 public:
     explicit Progress(fs::path root) : root_(std::move(root)),
-        stages_{{"prepare"}, {"client"}, {"launch"}, {"dump"}, {"restore"}, {"protocol"}, {"resources"}, {"build"}, {"deploy"}} {
+        stages_{{"prepare"}, {"launch"}, {"dump"}, {"restore"}, {"protocol"}, {"resources"}, {"build"}, {"deploy"}} {
         save();
     }
 
@@ -3373,10 +3230,8 @@ std::string build_name(const Options& options, const fs::path& input, const Json
         return match[1].str() + "Win" + match[2].str();
     }
     const auto family = local.value("default_family", std::string());
-    const std::regex ldiff(R"(_[0-9]+\.[0-9]+\.[0-9]+_([0-9]+\.[0-9]+\.[0-9]+)_ldiff(?:_|$))");
     const std::regex mini(R"(_([0-9]+\.[0-9]+\.[0-9]+)(?:_mini|\.proto$))");
-    if (!family.empty() &&
-        (std::regex_search(name, match, ldiff) || std::regex_search(name, match, mini))) {
+    if (!family.empty() && std::regex_search(name, match, mini)) {
         return family + "Win" + match[1].str();
     }
     throw std::runtime_error("");
@@ -3433,8 +3288,8 @@ int create_catalog(const fs::path& workspace, const fs::path& input, Options opt
         extra.metadata_path = path_option(options, "--metadata");
         extra.client_exe = path_option(options, "--client-exe");
         extra.resources_dir = path_option(options, "--resources");
-        const auto manifest = generate_enhanced_profile(
-            workspace, input, extra, explicit_build, output, force);
+        ProfileWorkspace staging(workspace);
+        generate_enhanced_profile(workspace, input, extra, explicit_build, output, staging, force, false);
         return 0;
     }
 
@@ -3516,7 +3371,7 @@ fs::path recover_proto(const fs::path& nyxora, const fs::path& root, const fs::p
 
 #endif
 int update(const fs::path& workspace, const fs::path& input, const fs::path& binary,
-           Options options, ClientInput selection) {
+           Options options) {
     const auto local_path = workspace / "config/update-inputs.json";
     const auto local = fs::is_regular_file(local_path) ? read_json(local_path) : Json::object();
     const auto build = build_name(options, input, local);
@@ -3524,27 +3379,8 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
     std::smatch match;
     require(std::regex_match(build, match, valid_build));
     const auto family = match[1].str();
-    if (local.contains(family)) {
-        const auto& defaults = local.at(family);
-        for (const auto& key : {"base", "reference"}) {
-            if (defaults.contains(key) && (std::string_view(key) != "reference" ||
-                !fs::is_regular_file(input / "pkg_version"))) {
-                const auto path = workspace / defaults.at(key).get<std::string>();
-                const auto inserted = options.try_emplace(std::string("--") + key, path.string()).second;
-                if (inserted && std::string_view(key) == "reference") {
-                    options.emplace("--default-reference", "");
-                }
-            }
-        }
-    }
-    auto root = path_option(options, "--out");
-    if (root.empty()) {
-        const auto timestamp = std::chrono::system_clock::now().time_since_epoch();
-        root = workspace / "target/update/runs" /
-            (build + "-" + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(timestamp).count()));
-    }
-    fs::create_directories(root.parent_path());
-    require(fs::create_directory(root));
+    ProfileWorkspace staging(workspace, path_option(options, "--out"));
+    const auto& root = staging.path;
     std::cout << root.string() << std::endl;
     Progress progress(root);
 
@@ -3555,30 +3391,17 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
         auto recovery = path_option(options, "--recovery");
         fs::path exe;
         if (input.extension() == ".proto") {
-            require(selection.mode == InputMode::automatic && !selection.offset_scan);
             require(raw.empty() || raw == input);
             raw = input;
         } else {
-            exe = prepare_client(input, options, root, client_executables.at(family),
-                                 binary.parent_path() / fs::path("ldiff-apply").replace_extension(binary.extension()), selection);
+            exe = prepare_client(input, root, client_executables.at(family));
         }
-        const auto mode = selection.mode == InputMode::mini ? "mini" :
-                          selection.mode == InputMode::ldiff ? "ldiff" : "proto";
         Json receipt{{"client_build", build}, {"input", input.string()},
             {"client", exe.string()}, {"family", family},
-            {"mode", mode}, {"offset_scan", selection.offset_scan}, {"skip_video_assets", !exe.empty()}};
+            {"mode", exe.empty() ? "proto" : "client"}, {"skip_video_assets", !exe.empty()}};
         write_json(root / "input.json", receipt);
         progress.finish(Prepare, "Done", exe.empty() ? raw.string() : "");
         const auto rozelle = workspace.parent_path() / "rozelle";
-        if (selection.offset_scan) {
-            progress.start(CompleteClient);
-            complete_mini(rozelle, root, exe, build, local.value("sophon", Json::object()));
-            progress.finish(CompleteClient, "Done", "");
-        } else if (selection.mode == InputMode::ldiff) {
-            progress.finish(CompleteClient, "Done", "");
-        } else {
-            progress.finish(CompleteClient, "Skipped");
-        }
         if (!exe.empty()) {
             const auto relative = exe.parent_path().lexically_relative(fs::canonical(root));
             if (!relative.empty() && *relative.begin() != ".." && relative != ".") {
@@ -3591,6 +3414,7 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
             }
         }
         if (options.contains("--prepare-only")) {
+            staging.keep();
             return 0;
         }
 
@@ -3652,17 +3476,9 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
         progress.finish(Protocol, "Done");
 
         const auto resources = path_option(options, "--resources");
-        Json resource_receipt;
-        auto record_resources = [&] {
-            const auto compiled = root / "combat";
-            write_json(root / "resources.json",
-                       {{"root", resources.string()}, {"receipt", resource_receipt},
-                        {"combat", compiled.string()}});
-            progress.finish(Resources, "Done", compiled.string());
-        };
         if (!resources.empty()) {
             progress.start(Resources);
-            resource_receipt = read_json(resources / "receipt.json");
+            const auto resource_receipt = read_json(resources / "receipt.json");
             require(result.contains("client_sha256") &&
                         resource_receipt.at("client_sha256") == result.at("client_sha256") &&
                         resource_receipt.at("resources_complete") == true);
@@ -3674,7 +3490,7 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
             if (recovery.empty()) {
                 const auto log = root / "resources.log";
                 require(run({compiler.string(), resources.string(), build, (root / "combat").string()}, log) == 0);
-                record_resources();
+                progress.finish(Resources, "Done");
             } else {
 #ifdef _WIN32
                 const bool executable = fs::is_regular_file(compiler);
@@ -3690,6 +3506,7 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
         if (!recovery.empty()) {
             progress.start(Build);
             const auto profile_out = workspace / "profiles/generated" / build;
+            staging.check_output(profile_out, {input, raw, ids});
             ProfileInputs extra;
             extra.metadata_path = dump;
             const auto published = raw.parent_path();
@@ -3699,15 +3516,7 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
                 extra.symbols_json = published / "client_symbols.json";
             extra.client_exe = exe;
             extra.resources_dir = resources;
-            const auto manifest = generate_enhanced_profile(
-                workspace, recovery, extra, build, profile_out, true);
-            if (!resources.empty()) {
-                require(manifest.at("resources_summary").at("combat").at("enabled").get<bool>());
-                link_profile_combat(root, profile_out);
-                record_resources();
-            }
-            progress.finish(Build, "Done", "" + profile_out.string());
-            progress.finish(Deploy, "Done");
+            generate_enhanced_profile(workspace, recovery, extra, build, profile_out, staging, true, !resources.empty());
             return 0;
         }
 
@@ -3726,7 +3535,6 @@ int main(int argc, char** argv) {
     using namespace astralia::update;
     try {
         require(argc >= 2);
-        ClientInput selection{InputMode::automatic, false};
         Options options;
         std::string input;
         bool catalog_mode = false;
@@ -3745,11 +3553,6 @@ int main(int argc, char** argv) {
                 catalog_mode = true;
                 input = argv[3];
                 first_option = 4;
-            } else if (input == "mini" || input == "ldiff") {
-                require(argc >= 4 && !std::string_view(argv[3]).starts_with("--"));
-                selection.mode = input == "mini" ? InputMode::mini : InputMode::ldiff;
-                input = argv[3];
-                first_option = 4;
             }
         }
         if (input == "status") {
@@ -3761,8 +3564,8 @@ int main(int argc, char** argv) {
             require(argc >= 4);
             const auto workspace = fs::canonical(argv[1]);
             const auto target = fs::canonical(argv[3]);
-            const auto staging = workspace / "target/update/work/init-canonical-staging";
-            const auto bundle = load_deobf_bundle(target, {}, staging);
+            ProfileWorkspace staging(workspace);
+            const auto bundle = load_deobf_bundle(target, {}, staging.path);
             const auto out_path = workspace / "update/canonical-contract.json";
             const auto contract = build_canonical_contract(workspace, bundle, out_path);
             return 0;
@@ -3771,8 +3574,8 @@ int main(int argc, char** argv) {
             ? std::set<std::string>{"--build", "--out", "--translations", "--against",
                                     "--transforms", "--crypto", "--symbols", "--metadata", "--resources", "--client-exe",
                                     "--combat-defaults"}
-            : std::set<std::string>{"--build", "--out", "--base", "--reference", "--dump",
-                "--obfproto", "--packet-ids", "--recovery", "--resources", "--pid", "--offset-scan"};
+            : std::set<std::string>{"--build", "--out", "--dump",
+                "--obfproto", "--packet-ids", "--recovery", "--resources", "--pid"};
         for (int i = first_option; i < argc; ++i) {
             const std::string key = argv[i];
             if (catalog_mode && (key == "--force" || key == "--allow-partial")) {
@@ -3789,13 +3592,8 @@ int main(int argc, char** argv) {
         if (catalog_mode) {
             return create_catalog(fs::canonical(argv[1]), fs::canonical(input), std::move(options));
         }
-        if (const auto scan = options.find("--offset-scan"); scan != options.end()) {
-            require(selection.mode == InputMode::mini);
-            require(scan->second == "on" || scan->second == "off");
-            selection.offset_scan = scan->second == "on";
-        }
         return update(fs::canonical(argv[1]), fs::canonical(input), fs::canonical(argv[0]),
-                      std::move(options), selection);
+                      std::move(options));
     } catch (const std::exception& error) {
         return 1;
     }

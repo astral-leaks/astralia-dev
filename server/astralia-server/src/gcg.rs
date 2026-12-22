@@ -7860,6 +7860,8 @@ mod engine {
     }
 }
 
+pub(crate) static BRAIN_DIRECTORY: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+
 mod ai {
     use super::*;
     use astralia_protocol::canonical::profile_resources::{GcgChooseRule, GcgSkillEffect};
@@ -9107,12 +9109,8 @@ mod ai {
             {
                 return PathBuf::from(custom);
             }
-            let runtime_dir = PathBuf::from("local/runtime");
             let name = format!("gcg-ai-brain-v{BRAIN_VERSION}-{fingerprint:016x}.json");
-            if runtime_dir.is_dir() {
-                return runtime_dir.join(name);
-            }
-            PathBuf::from(name)
+            BRAIN_DIRECTORY.get().cloned().unwrap_or_else(|| PathBuf::from("unique")).join(name)
         }
 
         fn candidate_path(fingerprint: u64) -> PathBuf {

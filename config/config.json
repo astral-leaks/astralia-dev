@@ -1,19 +1,19 @@
 {
   "game_bind": "127.0.0.1:32112",
   "sdk_bind": "127.0.0.1:32113",
-  "database": "../data/fresh.sqlite",
+  "database": "../unique/fresh.sqlite",
   "protocol_profile": "../profiles/active",
-  "signing_key": "keys/SigningKey.der",
-  "client_keys": [{ "id": 5, "path": "client/5_Pub.der" }],
-  "dispatch_key": "keys/dispatchKey.bin",
-  "dispatch_seed": "keys/dispatchSeed.bin",
-  "credential_key": "keys/sdk-private.der",
+  "signing_key": "../unique/keys/SigningKey.der",
+  "client_keys": [{ "id": 5, "path": "../unique/client-keys/5_Pub.der" }],
+  "dispatch_key": "../unique/keys/dispatchKey.bin",
+  "dispatch_seed": "../unique/keys/dispatchSeed.bin",
+  "credential_key": "../unique/keys/sdk-private.der",
   "ma_account_encoding": "rsa_pkcs1",
   "ma_password_encoding": "rsa_pkcs1",
   "shield_password_encoding": "rsa_pkcs1",
   "tls": {
     "enabled": false,
-    "certificate_chain": "tls/chain.pem",
-    "private_key": "tls/key.pem"
+    "certificate_chain": "../unique/tls/chain.pem",
+    "private_key": "../unique/tls/key.pem"
   }
 }

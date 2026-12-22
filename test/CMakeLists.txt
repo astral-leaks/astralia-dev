@@ -15,7 +15,7 @@ endfunction()
 
 if(EXISTS "${root}/commands/src/CMakeLists.txt")
     if(WIN32 AND NOT MIZUKI_GENERATED_DIR AND NOT MIZUKI_DUMP)
-        set(MIZUKI_GENERATED_DIR "${root}/local/runtime/mizuki/metadata/generated" CACHE PATH "")
+        set(MIZUKI_GENERATED_DIR "${root}/target/mizuki-integration/generated" CACHE PATH "")
     endif()
     add_subdirectory("${root}/mizuki" client EXCLUDE_FROM_ALL)
     if(NOT WIN32 OR NOT CMAKE_CROSSCOMPILING OR ASTRALIA_BUILD_TOOLS)

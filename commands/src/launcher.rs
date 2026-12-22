@@ -140,6 +140,10 @@ mod wine_startup_network {
 }
 
 #[cfg(not(wine_startup_network))]
+#[path = "../../server/astralia-server/src/settings.rs"]
+mod settings;
+
+#[cfg(not(wine_startup_network))]
 mod app {
     use rusqlite::{Connection, OpenFlags};
     use serde_json::{Map, Value, json};
@@ -719,10 +723,7 @@ mod app {
     }
 
     fn live_root(root: &Path, paths: &BTreeMap<String, String>) -> PathBuf {
-        root.join(format!(
-            "{}/runtime/mizuki/live",
-            path_for(paths, "config", "local")
-        ))
+        root.join(path_for(paths, "config", "unique")).join("mizuki")
     }
 
     fn feature_state(root: &Path, paths: &BTreeMap<String, String>, feature: &str) -> PathBuf {
@@ -807,6 +808,60 @@ mod app {
     fn read_json_file(path: &Path, err_code: i32) -> LResult<Value> {
         let text = fs::read_to_string(path).map_err(|_| err_code)?;
         serde_json::from_str(&text).map_err(|_| err_code)
+    }
+
+    fn server_path(root: &Path) -> PathBuf {
+        let client = root.join("unique/client-test.json");
+        if client.is_file() { client } else { standalone_path(root) }
+    }
+
+    fn standalone_path(root: &Path) -> PathBuf {
+        ["unique/local.json", "config/local.json"]
+            .into_iter()
+            .map(|name| root.join(name))
+            .find(|path| path.is_file())
+            .unwrap_or_else(|| root.join("config/config.json"))
+    }
+
+    fn server_settings(path: &Path) -> LResult<Value> {
+        let mut value = read_json_file(path, 16)?;
+        let base = path.parent().ok_or(16)?;
+        let configured = base.join(value["protocol_profile"].as_str().ok_or(16)?);
+        let profile = super::settings::profile(base, &configured).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::InvalidInput { 18 } else { 17 }
+        })?;
+        if profile != configured {
+            value["protocol_profile"] = Value::String(normalize_path(&profile).to_str().ok_or(17)?.to_owned());
+        }
+        Ok(value)
+    }
+
+    fn check_server(root: &Path) -> LResult<()> {
+        let path = standalone_path(root);
+        let config = server_settings(&path)?;
+        for name in ["game_bind", "sdk_bind"] {
+            let addr = config[name].as_str().ok_or(16)?.parse::<SocketAddr>().map_err(|_| 16)?;
+            if !addr.ip().is_loopback() || addr.port() == 0 {
+                return Err(16);
+            }
+        }
+        let profile = configured_path(&path, config["protocol_profile"].as_str().ok_or(16)?);
+        let dir = if profile.is_dir() { &profile } else { profile.parent().ok_or(17)? };
+        if !profile.exists() || !dir.join("resources/bootstrap.json").is_file()
+            || (profile.is_dir() && !profile.join("wire-profile.json").is_file())
+        {
+            return Err(17);
+        }
+        let keys = config["client_keys"].as_array().ok_or(16)?;
+        if keys.is_empty() || keys.len() > 16 {
+            return Err(16);
+        }
+        for key in keys {
+            if !configured_path(&path, key["path"].as_str().ok_or(16)?).is_file() {
+                return Err(19);
+            }
+        }
+        Ok(())
     }
 
     fn paths_equivalent(a: &Path, b: &Path) -> bool {
@@ -1806,8 +1861,8 @@ mod app {
         paths: &BTreeMap<String, String>,
         preferred_dispatch: &str,
     ) -> LResult<String> {
-        let config_path = root.join("local/client-test.json");
-        let server = read_json_file(&config_path, 16)?;
+        let config_path = server_path(root);
+        let server = server_settings(&config_path)?;
         let bind = server.get("sdk_bind").and_then(Value::as_str).ok_or(16)?;
         if preferred_dispatch != format!("http://{bind}") {
             return Err(16);
@@ -1850,8 +1905,7 @@ mod app {
                 continue;
             };
             let matches_bin = paths_equivalent(&proc_path, &binary)
-                || paths_equivalent(&proc_path, &root.join("target/release").join(exe))
-                || paths_equivalent(&proc_path, &root.join("local/runtime").join(exe));
+                || paths_equivalent(&proc_path, &root.join("target/release").join(exe));
             if !matches_bin {
                 continue;
             }
@@ -1960,7 +2014,7 @@ mod app {
                 }
                 if sdk_ready(host, port) && sdk_listener(port)? == pid {
                     let info = process_identity(pid).ok_or(48)?;
-                    let latest = read_json_file(&config_path, 48)?;
+                    let latest = server_settings(&config_path)?;
                     if runtime_inputs != server_runtime_inputs(&config_path, &latest)? {
                         if let Some(ref tp) = temp_config {
                             let _ = fs::remove_file(tp);
@@ -2008,7 +2062,7 @@ mod app {
         repair: bool,
         game_running: F,
     ) -> LResult<()> {
-        let adapter = root.join("local/runtime/client-route-adapter.dll");
+        let adapter = root.join("target/host-tools/client-adapter.dll");
         let original = plugin
             .parent()
             .unwrap_or_else(|| Path::new(""))
@@ -2056,7 +2110,7 @@ mod app {
         if !repair {
             return Err(23);
         }
-        if root.join("local/official-swap.json").exists() || game_running()? {
+        if root.join("unique/official-swap.json").exists() || game_running()? {
             return Err(24);
         }
         let place = |source: &Path, target: &Path, before: &str, expected: &str| -> LResult<()> {
@@ -2479,9 +2533,10 @@ mod app {
     }
 
     fn mark_local_bags_read(root: &Path, wine: Option<&Path>, name: &str) -> LResult<()> {
-        let config = read_json_file(&root.join("local/client-test.json"), 60)?;
+        let config_path = server_path(root);
+        let config = read_json_file(&config_path, 60)?;
         let db_rel = config.get("database").and_then(Value::as_str).ok_or(60)?;
-        let database = root.join("local").join(db_rel);
+        let database = configured_path(&config_path, db_rel);
         let conn = Connection::open_with_flags(&database, OpenFlags::SQLITE_OPEN_READ_ONLY)
             .map_err(|_| 60)?;
         let mut stmt = conn.prepare("SELECT player FROM players").map_err(|_| 60)?;
@@ -2891,8 +2946,12 @@ mod app {
         let first_arg = args.get(2).map(String::as_str).unwrap_or("");
         let explicit_local_login = first_arg == "--local-login";
 
+        if option == "--check-server" {
+            return check_server(&root);
+        }
+
         let _lock = if option != "--check" {
-            Some(ExclusiveLock::acquire(&root.join("local/staging-start.lock"), 11)?)
+            Some(ExclusiveLock::acquire(&root.join("target/staging-start.lock"), 11)?)
         } else {
             None
         };
@@ -2904,8 +2963,19 @@ mod app {
             return build_local_server(&root, &paths, true);
         }
 
-        let config_path = root.join("local/client-runtime.json");
-        let config = read_json_file(&config_path, 13)?;
+        let config_path = root.join("unique/client-runtime.json");
+        let config = if !config_path.try_exists().map_err(|_| 13)? {
+            let mut value = json!({});
+            #[cfg(target_os = "macos")]
+            {
+                value["wine"] = Value::String(env::var("ASTRALIA_WINE").map_err(|_| 13)?);
+                value["prefix"] = Value::String(env::var("WINEPREFIX").map_err(|_| 13)?);
+            }
+            value["game"] = Value::String(env::var("ASTRALIA_GAME_DIR").map_err(|_| 13)?);
+            value
+        } else {
+            read_json_file(&config_path, 13)?
+        };
         let config_file = |value: &str| configured_path(&config_path, value);
 
         #[cfg(target_os = "macos")]
@@ -2964,12 +3034,12 @@ mod app {
 
         let check_only = option == "--check";
         let official_lock = if !check_only && option != "--server-only" && option != "--mark-bags-read" {
-            Some(ExclusiveLock::acquire(&root.join("local/official-start.lock"), 12)?)
+            Some(ExclusiveLock::acquire(&root.join("target/official-start.lock"), 12)?)
         } else {
             None
         };
 
-        let receipt_path = root.join("local/client-dll-receipt.json");
+        let receipt_path = root.join("unique/client-dll-receipt.json");
         if option != "--server-only" && receipt_path.is_file() {
             let receipt = read_json_file(&receipt_path, 21)?;
             if receipt.get("deployment").and_then(Value::as_str) == Some("installed") {
@@ -3026,11 +3096,13 @@ mod app {
             }
         }
 
-        let preferred_dispatch = config
-            .get("dispatch")
-            .and_then(Value::as_str)
-            .ok_or(13)?
-            .to_string();
+        let preferred_dispatch = match config.get("dispatch") {
+            Some(value) => value.as_str().ok_or(13)?.to_owned(),
+            None => {
+                let server = read_json_file(&server_path(&root), 16)?;
+                format!("http://{}", server["sdk_bind"].as_str().ok_or(16)?)
+            }
+        };
 
         if option == "--server-only" {
             let _ = ensure_server(&root, &paths, &preferred_dispatch)?;
@@ -3131,7 +3203,7 @@ mod app {
         let mut installed_image = PeImage::from_file(&original)?;
         if receipt_path.is_file() {
             let receipt = read_json_file(&receipt_path, 53)?;
-            let packaged = root.join("local/client-adapter.dll");
+            let packaged = root.join("target/host-tools/client-adapter.dll");
             let installed_digest = installed_image.sha256_hex();
             let receipt_target = receipt
                 .get("target")
@@ -3185,7 +3257,7 @@ mod app {
         }
         link_entry(&original, &original_link, 55)?;
 
-        let adapter = root.join("local/runtime/client-route-adapter.dll");
+        let adapter = root.join("target/host-tools/client-adapter.dll");
         if !adapter.is_file() {
             return Err(54);
         }
@@ -3221,8 +3293,8 @@ mod app {
             .and_then(Value::as_u64)
             .unwrap_or(0) as u32;
 
-        let server_config_path = root.join("local/client-test.json");
-        let server_config = read_json_file(&server_config_path, 16)?;
+        let server_config_path = server_path(&root);
+        let server_config = server_settings(&server_config_path)?;
         let login_database = if local_login {
             Some(configured_path(
                 &server_config_path,

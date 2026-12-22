@@ -1,6 +1,9 @@
 use astralia_server::game::{Config, Error};
 use std::{path::Path, process::ExitCode};
 
+#[cfg(not(feature = "protected-distribution"))]
+mod settings;
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> ExitCode {
     if run().await.is_ok() {
@@ -15,7 +18,7 @@ async fn run() -> Result<(), Error> {
     let [flag, path] = args.as_slice() else {
         return Err("".into());
     };
-    if flag != "--config" {
+    if flag != "--config" && (cfg!(feature = "protected-distribution") || flag != "--setup") {
         return Err("".into());
     }
     let path = Path::new(path);
@@ -26,9 +29,19 @@ async fn run() -> Result<(), Error> {
     let config = {
         let mut config = config;
         let root = path.parent().ok_or("")?;
+        if flag == "--setup" {
+            select_keys(&mut config, root)?;
+            std::fs::create_dir_all(root.join("../unique/client-keys"))?;
+            std::fs::create_dir_all(root.join("../profiles/generated"))?;
+            return Ok(());
+        }
+        config.protocol_profile = Some(settings::profile(root, config.protocol_profile.as_deref().ok_or("")?)?);
+        if config.client_keys.iter().any(|key| !key.path.is_file()) {
+            return Err("".into());
+        }
         select_keys(&mut config, root)?;
-        if config.database == root.join("../data/fresh.sqlite") {
-            std::fs::create_dir_all(root.join("../data"))?;
+        if config.database == root.join("../unique/fresh.sqlite") {
+            std::fs::create_dir_all(root.join("../unique"))?;
         }
         config
     };
@@ -44,7 +57,8 @@ async fn run() -> Result<(), Error> {
 
 #[cfg(not(feature = "protected-distribution"))]
 fn select_keys(config: &mut Config, root: &Path) -> Result<(), Error> {
-    let personal = root.join("keys");
+    let personal = root.join("../unique/keys");
+    let legacy = root.join("keys");
     let previous = root.join("../data/keys");
     let matches = |dir: &Path| {
         config.signing_key == dir.join("SigningKey.der")
@@ -52,7 +66,7 @@ fn select_keys(config: &mut Config, root: &Path) -> Result<(), Error> {
             && config.dispatch_seed == dir.join("dispatchSeed.bin")
             && config.credential_key == dir.join("sdk-private.der")
     };
-    if !matches(&personal) && !matches(&previous) {
+    if !matches(&personal) && !matches(&legacy) && !matches(&previous) {
         return Ok(());
     }
     let exists = |dir: &Path| -> std::io::Result<bool> {
@@ -65,14 +79,14 @@ fn select_keys(config: &mut Config, root: &Path) -> Result<(), Error> {
     };
     let dir = if exists(&personal)? {
         personal
+    } else if exists(&legacy)? {
+        legacy
     } else if exists(&previous)? {
         previous
     } else {
-        root.join("standard")
+        astralia_infra::keys::ensure(&personal)?;
+        personal
     };
-    if !exists(&dir)? {
-        return Err("".into());
-    }
     astralia_infra::keys::verify(&dir, true)?;
     config.signing_key = dir.join("SigningKey.der");
     config.dispatch_key = dir.join("dispatchKey.bin");

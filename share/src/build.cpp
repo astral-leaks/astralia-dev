@@ -358,15 +358,16 @@ static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool sn
         auto name = entry.path().filename().string();
         for (char &c : name)
             c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        if (name == "licenses" || name == "license" || name.starts_with("license.") || name.ends_with(".md"))
+        if (name == "local" || name == "unique" || name == "licenses" || name == "license" ||
+            name.starts_with("license.") || name.ends_with(".md"))
             fs::remove_all(entry.path());
     }
     fs::create_directories(out / "keys");
 
-    auto cfg = read_json("local/client-test.json");
+    auto cfg = read_json("unique/client-test.json");
     auto src = [](const std::string &p) {
         fs::path path = p;
-        return path.is_absolute() ? path : (fs::path("local") / path).lexically_normal();
+        return path.is_absolute() ? path : (fs::path("unique") / path).lexically_normal();
     };
 
     fs::remove_all(out / "md");
@@ -464,11 +465,14 @@ static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool sn
         for (const auto *name : {"config/game.json", "config/auto-login.json", "data/server.sqlite"})
             fs::remove(out / name);
     }
-    auto rt = read_json("local/client-runtime.json");
+    auto rt = fs::is_regular_file("unique/client-runtime.json") ? read_json("unique/client-runtime.json") : J::object();
     J environment = J::object();
-    for (const auto &[key, value] : rt.at("server_environment").items())
+    const auto variables = rt.value("server_environment", J::object());
+    if (!variables.is_object())
+        throw std::runtime_error("");
+    for (const auto &[key, value] : variables.items())
         if (distribution::server_variable(key))
-            environment[key] = value;
+            environment[key] = key == "GAME_SERVER_AQ_PROGRESS_DIRECTORY" ? J("data") : value;
     std::ofstream(out / "config/server-environment.json") << environment.dump(2) << '\n';
 
     info = {
@@ -624,9 +628,9 @@ int main(int argc, char **argv) {
             throw std::runtime_error("");
         const auto release = fs::absolute("share/releases");
         fs::create_directories(release);
-        const auto local = fs::canonical("local");
-        const auto keys = local / "windows-release-keys";
-        if (fs::is_symlink("local") || fs::is_symlink(keys))
+        const auto settings = fs::canonical("unique");
+        const auto keys = settings / "windows-release-keys";
+        if (fs::is_symlink("unique") || fs::is_symlink(keys))
             throw std::runtime_error("");
         fs::create_directory(keys);
         fs::permissions(keys, fs::perms::owner_all);
@@ -721,7 +725,7 @@ int main(int argc, char **argv) {
                 run("x86_64-w64-mingw32-g++ -std=c++17 -O2 -static -municode mizuki/tools.cpp -o " +
                     quote(work / "mizuki.exe"));
                 run("cd mizuki/client-patch && "
-                    "MIZUKI_GENERATED_DIR=../../local/runtime/mizuki/metadata/generated CARGO_INCREMENTAL=0 "
+                    "MIZUKI_GENERATED_DIR=../../target/mizuki-integration/generated CARGO_INCREMENTAL=0 "
                     "RUSTC_WRAPPER='' RUSTC_WORKSPACE_WRAPPER='' CCACHE_DISABLE=1 "
                     "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-g++ "
                     "cargo build --release --locked --offline --target x86_64-pc-windows-gnu --target-dir " +
