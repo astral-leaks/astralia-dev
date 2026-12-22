@@ -149,7 +149,6 @@ pub mod profile {
     }
 }
 
-#[path = "."]
 pub mod command {
     use crate::domain::ProtagonistElement;
     pub fn added_npc_ids() -> &'static [u32] {
@@ -157,8 +156,6 @@ pub mod command {
     }
     pub const MAX_LEVEL: u16 = 200;
     pub const MAX_COUNT: u8 = 30;
-    #[cfg(any(test, feature = "test-fixtures"))]
-    pub const MAX_ORE_COUNT: u8 = 20;
     pub const MAX_TEXT_BYTES: usize = 1000;
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum Target {
@@ -331,10 +328,6 @@ pub mod command {
         Ornament {
             id: u32,
         },
-        #[cfg(any(test, feature = "test-fixtures"))]
-        Ice {
-            action: IceAction,
-        },
         GiveItem {
             id: u32,
             count: u32,
@@ -360,21 +353,6 @@ pub mod command {
         Spawn(Spawn),
         SpawnSet(u8),
         SpawnSlotClear(u8),
-        #[cfg(any(test, feature = "test-fixtures"))]
-        Ore {
-            count: u8,
-        },
-        #[cfg(any(test, feature = "test-fixtures"))]
-        VoxelOre {
-            count: u8,
-        },
-        #[cfg(any(test, feature = "test-fixtures"))]
-        OreKind {
-            index: u8,
-            count: u8,
-        },
-        #[cfg(any(test, feature = "test-fixtures"))]
-        OreClear,
         Kill {
             all: bool,
         },
@@ -396,19 +374,6 @@ pub mod command {
             enabled: bool,
         },
         Help,
-    }
-    #[cfg(any(test, feature = "test-fixtures"))]
-    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-    pub enum IceAction {
-        On,
-        Off,
-        Pickaxe,
-        Dig,
-        Exchange,
-        Status,
-        Collect,
-        Npc,
-        Field,
     }
     pub const HELP: &str = "";
     fn artifact_prop_alias(base: &str, percent: bool) -> Option<u32> {
@@ -563,10 +528,6 @@ pub mod command {
         Ok(Some(rest.to_owned()))
     }
 
-    #[cfg(any(test, feature = "test-fixtures"))]
-    #[path = "../../../test/server/astralia-core/unit/command/fixtures.rs"]
-    mod fixtures;
-
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum QuestAction {
         Start(u32),
@@ -580,10 +541,6 @@ pub mod command {
     pub fn parse(text: &str) -> Result<Parsed, &'static str> {
         if text.len() > MAX_TEXT_BYTES {
             return Err(HELP);
-        }
-        #[cfg(any(test, feature = "test-fixtures"))]
-        if let Some(fixture) = text.strip_prefix("fixture:") {
-            return fixtures::select(fixture);
         }
         let mut words = text.split_whitespace();
         let verb = words.next().ok_or(HELP)?.trim_start_matches('/');
@@ -1266,8 +1223,6 @@ pub mod command {
         }))
     }
 
-    #[cfg(test)]
-    include!("../../../test/server/astralia-core/unit/command/mod.rs");
 }
 
 pub mod core {
@@ -1517,8 +1472,6 @@ pub mod crypto {
             }
         }
 
-        #[cfg(test)]
-        include!("../../../test/server/astralia-core/unit/crypto/ec2b.rs");
     }
 
     pub const KEY_BYTES: usize = 4096;
@@ -1608,8 +1561,6 @@ pub mod crypto {
         }
     }
 
-    #[cfg(test)]
-    include!("../../../test/server/astralia-core/unit/crypto/mod.rs");
 }
 
 pub mod distribution {
@@ -2018,8 +1969,6 @@ pub mod distribution {
             Ok(raw)
         }
 
-        #[cfg(test)]
-        include!("../../../test/server/astralia-core/unit/distribution/protected.rs");
     }
 
     fn invalid() -> io::Error {
@@ -2251,8 +2200,6 @@ pub mod domain {
             }
         }
 
-        #[cfg(test)]
-        include!("../../../test/server/astralia-core/unit/domain/aq.rs");
     }
 
     mod arena_positions {
@@ -4620,8 +4567,6 @@ pub mod domain {
         }
     }
 
-    #[cfg(test)]
-    include!("../../../test/server/astralia-core/unit/domain/mod.rs");
 }
 
 pub mod entity {
@@ -4755,8 +4700,6 @@ pub mod entity {
         }
     }
 
-    #[cfg(test)]
-    include!("../../../test/server/astralia-core/unit/entity.rs");
 }
 
 pub mod scheduler {
@@ -4864,8 +4807,6 @@ pub mod scheduler {
         }
     }
 
-    #[cfg(test)]
-    include!("../../../test/server/astralia-core/unit/scheduler.rs");
 }
 
 pub mod session {
@@ -5104,9 +5045,6 @@ pub mod session {
             self.state = State::Closing;
         }
     }
-
-    #[cfg(test)]
-    include!("../../../test/server/astralia-core/unit/session.rs");
 }
 
 pub use crate::core::*;

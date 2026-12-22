@@ -230,21 +230,24 @@ inline std::string local_session(const std::filesystem::path &dbpath, uint32_t s
         ~Rollback() { sqlite3_exec(d, "ROLLBACK", nullptr, nullptr, nullptr); }
     } rollback{db};
     sqlite3_stmt *s = nullptr;
-    auto sql = selected ? "SELECT player FROM credentials WHERE player=?1"
-                        : "SELECT player FROM credentials ORDER BY player LIMIT 2";
+    auto sql = selected ? "SELECT player,combo_id FROM credentials WHERE player=?1"
+                        : "SELECT player,combo_id FROM credentials LIMIT 2";
     if (sqlite3_prepare_v2(db, sql, -1, &s, nullptr) != SQLITE_OK)
         throw std::runtime_error("");
     if (selected)
         sqlite3_bind_int64(s, 1, selected);
-    uint32_t player = 0;
+    uint32_t player = 0, combo_id = 0;
     if (sqlite3_step(s) == SQLITE_ROW) {
         auto v = sqlite3_column_int64(s, 0);
         if (v > 0 && v <= UINT32_MAX)
             player = (uint32_t)v;
+        auto id = sqlite3_column_int64(s, 1);
+        if (id > 0 && id <= UINT32_MAX)
+            combo_id = static_cast<uint32_t>(id);
     }
-    bool multiple = !selected && sqlite3_step(s) == SQLITE_ROW;
+    bool complete = player && combo_id && sqlite3_step(s) == SQLITE_DONE;
     sqlite3_finalize(s);
-    if (!player || multiple)
+    if (!complete)
         throw std::runtime_error("");
     const auto now = std::time(nullptr);
     if (now < 0)
@@ -278,7 +281,7 @@ inline std::string local_session(const std::filesystem::path &dbpath, uint32_t s
                            {"data",
                             {{"account_type", 1},
                              {"heartbeat", false},
-                             {"combo_id", "157795300"},
+                             {"combo_id", std::to_string(combo_id)},
                              {"combo_token", token},
                              {"open_id", std::to_string(player)},
                              {"data", "{\"guest\":false}"},

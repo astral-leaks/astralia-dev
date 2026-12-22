@@ -3862,6 +3862,7 @@ struct ResourceInputs {
     explicit ResourceInputs(const fs::path& root);
     GadgetInputs gadgets;
     std::shared_future<Json> materials;
+    std::shared_future<catalog::RewardTables> rewards;
     std::unique_ptr<catalog::TextMaps> texts;
     std::future<catalog::EncounterFiles> encounters;
     std::vector<std::future<void>> release_catalog_inputs();
@@ -3869,6 +3870,7 @@ struct ResourceInputs {
 
 struct ProfilePlacements {
     Json rows;
+    Json flowers;
     Json presentation;
     std::string boss_rewards = "{}";
     std::size_t boss_reward_previews = 0;
@@ -3906,7 +3908,7 @@ Json compile_profile_resources(const fs::path& workspace,
                                unsigned rare_growth_red_point_id,
                                bool scene_creator_uid_verified,
                                const Json& excel_tables, const Json& native_wardrobe,
-                               const Json& placements, const ResourceInputs& inputs);
+                               const ProfilePlacements& placement_data, const ResourceInputs& inputs, const fs::path& previous);
 
 }
 
@@ -4687,8 +4689,10 @@ inline nlohmann::json compile_world_presentation(const std::filesystem::path& ex
 #include <fstream>
 #include <functional>
 #include <future>
+#include <map>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string_view>
 
 namespace astralia::update {
@@ -4700,6 +4704,7 @@ namespace astralia::update::catalog {
 
 Json read_json_optional(const fs::path& path);
 const Json& shared_input(const fs::path& workspace, const char* name);
+void expand_rotation(Json& row);
 
 template <typename Document>
 Document read_json_optional(const fs::path& path) {
@@ -4762,9 +4767,10 @@ Json compile_native_encounters(const std::string& build, const fs::path& data_di
 
 Json compile_items(const fs::path& data_dir, const fs::path& excel, const fs::path& out_dir,
                    const Json& materials, const TextMaps& texts);
-Json compile_weapons(const fs::path& excel, const fs::path& out_dir);
-Json compile_artifacts(const fs::path& excel, const fs::path& out_dir);
-Json compile_avatar_promotions(const fs::path& excel, const fs::path& out_dir);
+using FightProps = std::map<std::string, unsigned>;
+Json compile_weapons(const FightProps& props, const fs::path& excel, const fs::path& out_dir);
+Json compile_artifacts(const FightProps& props, const fs::path& excel, const fs::path& out_dir);
+Json compile_avatar_promotions(const FightProps& props, const fs::path& excel, const fs::path& out_dir);
 Json compile_bootstrap(const std::string& build, const fs::path& data_dir, const fs::path& out_dir,
                        const fs::path& combat_defaults);
 int require_positive_enum_member(const DeobfBundle& bundle, std::string_view enum_name,
@@ -4773,7 +4779,7 @@ Json validate_world_level_contract(const DeobfBundle& bundle);
 Json compile_energy_and_bursts(const fs::path& workspace, const fs::path& data_dir, const fs::path& out_dir);
 void apply_energy_talents(const fs::path& out_dir);
 Json compile_special_energy_and_stamina(const fs::path& workspace, const fs::path& data_dir, const fs::path& out_dir);
-Json compile_equipment_combat_passives(const fs::path& data_dir, const fs::path& out_dir);
+Json compile_equipment_combat_passives(const FightProps& props, const fs::path& data_dir, const fs::path& out_dir);
 Json compile_moonsign_and_combat_details(const fs::path& data_dir, const fs::path& out_dir,
                                          const GadgetInputs& inputs);
 Json compile_artifact_recommends(const fs::path& data_dir, const fs::path& excel, const fs::path& out_dir,
@@ -4793,18 +4799,42 @@ Json compile_fetter_rewards(const fs::path& excel, const fs::path& out_dir);
 Json compile_battle_pass(const fs::path& excel, const fs::path& out_dir);
 Json compile_anecdotes(const fs::path& excel, const fs::path& out_dir);
 Json compile_reputation(const fs::path& data_dir, const fs::path& out_dir);
-Json compile_expeditions(const fs::path& excel, const fs::path& out_dir);
+Json compile_expeditions(const fs::path& excel, const fs::path& out_dir, const Json& reward_previews);
 Json compile_consumables(const Json& materials, const fs::path& out_dir);
 Json compile_phlogiston(const fs::path& data_dir, const fs::path& out_dir, const GadgetInputs& inputs);
 
-Json boss_investigation_rewards(const fs::path& excel, const Json& materials);
+struct LevelObjects {
+    std::map<std::string, std::set<unsigned>> worlds, rooms, dungeons;
+    std::map<unsigned, std::string> levels;
+    std::map<unsigned, std::set<unsigned>> groups, chest_groups, chests;
+    std::map<unsigned, unsigned> offerings;
+    std::map<std::pair<unsigned,std::string>, std::set<std::pair<unsigned,unsigned>>> indicators;
+};
+
+struct RewardTables {
+    LevelObjects objects;
+    using Rewards = std::set<std::pair<unsigned, unsigned>>;
+    Json previews;
+    Json dungeons = Json::array();
+    std::map<std::string, std::set<unsigned>> named_items;
+    unsigned item(const std::string& name) const;
+    std::map<unsigned, unsigned> costs;
+    std::map<std::pair<unsigned, unsigned>, std::set<unsigned>> previews_by_boss;
+    std::map<std::pair<unsigned, unsigned>, Rewards> by_spawn;
+    std::map<unsigned, Rewards> by_model;
+    std::map<unsigned, std::set<unsigned>> dungeon_models;
+    std::map<unsigned, std::set<unsigned>> group_models;
+    unsigned weekly_model(const Json& row) const;
+};
+RewardTables load_rewards(const fs::path& excel, const Json& materials, const EnglishText& english);
 Json compile_blossom_camps(
     const fs::path& workspace,
     const fs::path& data_dir,
     const fs::path& excel,
     const DeobfBundle& bundle,
     const Json& world_placements,
-    const fs::path& out_dir, const GadgetInputs& inputs, const Json& materials
+    const fs::path& out_dir, const GadgetInputs& inputs, const Json& materials, const RewardTables& rewards,
+    const Json& flowers
 );
 Json compile_ore_mining(const fs::path& data_dir, const fs::path& excel, const fs::path& out_dir,
                         const GadgetInputs& inputs);
@@ -4824,7 +4854,7 @@ using PositiveEnumVisitor = std::function<void(const std::string& type, const st
 void visit_positive_enum_members(const DeobfBundle& bundle, const PositiveEnumVisitor& visit);
 std::optional<EnumMembers> resource_enum(
     const DeobfBundle& bundle, const char* name, std::string_view marker);
-unsigned prop_id_or_zero(const std::string& prop_type);
+unsigned prop_id_or_zero(const FightProps& props, const std::string& prop_type);
 bool valid_vec3(float x, float y, float z);
 bool preview_activity_gate(const Json& row, bool include_day_limits, unsigned day, const std::set<std::string>& watchers, bool registration_preview = false);
 Json compile_beyond_doll(const fs::path& excel, const fs::path& out_dir, const Json& excel_tables,
@@ -4834,9 +4864,10 @@ Json compile_beyond_hall(const fs::path& data_dir, const fs::path& excel,
                          const Json& excel_tables);
 Json compile_weather_inputs(const fs::path& workspace, const fs::path& data_dir,
                             const fs::path& excel, const DeobfBundle& bundle, const fs::path& out_dir);
-Json compile_extended_gameplay(const fs::path& workspace, const fs::path& data_dir, const fs::path& excel, const DeobfBundle& bundle,
+Json compile_extended_gameplay(const FightProps& props, const fs::path& workspace, const fs::path& data_dir, const fs::path& excel, const DeobfBundle& bundle,
                                const fs::path& out_dir,
-                               const Json& excel_tables, const GadgetInputs& inputs, const std::string& build, const Json& materials, const fs::path& metadata);
+                               const Json& excel_tables, const GadgetInputs& inputs, const std::string& build,
+                               const Json& materials, const fs::path& metadata, const RewardTables& rewards);
 
 fs::path lua_scene_directory(const fs::path& data_dir, unsigned scene);
 bool read_lua_scene_transform(const fs::path& file, std::string_view marker,
@@ -4858,7 +4889,8 @@ std::pair<unsigned, Json> compile_stygian(const fs::path& workspace, const fs::p
 Json compile_investigations(const fs::path& data_dir, const fs::path& out_dir, const Json& placement_catalog);
 Json compile_gauge_pickups(const Json& materials);
 Json compile_scene_gadgets(const fs::path& workspace, const fs::path& data_dir, const fs::path& out_dir,
-                           const GadgetInputs& inputs, const Json& materials, const fs::path& metadata);
+                           const GadgetInputs& inputs, const Json& materials, const fs::path& metadata,
+                           const LevelObjects& objects);
 
 }
 
@@ -6040,6 +6072,22 @@ inline std::vector<unsigned> release_number(const std::string& name) {
     return {};
 }
 
+inline auto resource_history(const fs::path& workspace, const std::string& build) {
+    const auto root = workspace / "profiles/generated";
+    const auto now = release_number(build);
+    std::map<std::vector<unsigned>, std::vector<fs::path>, std::greater<>> history;
+    if (fs::is_directory(root)) for (const auto& d : fs::directory_iterator(root)) {
+        if (d.is_symlink() || !d.is_directory()) continue;
+        const auto label = d.path().filename().string();
+        const auto version = release_number(label);
+        if (version.empty() || version >= now) continue;
+        const auto dir = d.path() / "resources";
+        const auto meta = read_json_optional(dir / "resource-manifest.json");
+        if (meta.is_object() && meta.value("client_build","") == label) history[version].push_back(dir);
+    }
+    return history;
+}
+
 inline Json featured_catalog(const fs::path& workspace,const fs::path& excel,
                              const std::string& build,const Json& materials,const Json& tabs) {
     Json diag={{"unresolved",Json::array()},{"by_type",Json::object()}};
@@ -6068,18 +6116,7 @@ inline Json featured_catalog(const fs::path& workspace,const fs::path& excel,
             sprites[id]=w.at("gachaCardNameHash").dump();
         if(id && codex.contains(id) && w.value("rankLevel",0)==5 && w.contains("gachaCardNameHash"))current.insert(id);
     }
-    const auto root=workspace/"profiles/generated";
-    const auto now=release_number(build);
-    std::map<std::vector<unsigned>,std::vector<fs::path>,std::greater<>> history;
-    if(fs::is_directory(root))for(const auto& d:fs::directory_iterator(root)){
-        if(d.is_symlink()||!d.is_directory())continue;
-        auto label=d.path().filename().string();
-        auto v=release_number(label);
-        if(v.empty()||v>=now)continue;
-        auto dir=d.path()/"resources";
-        const auto meta=read_json_optional(dir/"resource-manifest.json");
-        if(meta.is_object()&&meta.value("client_build","")==label)history[v].push_back(dir);
-    }
+    const auto history = resource_history(workspace, build);
     for(const auto& t:tabs){
         auto key=std::to_string(t.value("gacha_type",0u));
         if(!t.contains("trial_slot")&&!t.contains("newest_weapons"))continue;
@@ -6303,7 +6340,7 @@ void compile_projectile_trials(const fs::path& workspace, const fs::path& out,
         const std::map<unsigned,const Json*>& rows, Read read, Walk walk,
         const std::vector<std::string>& events) {
     Json trials=Json::array();
-    const auto& recipes = shared_input(workspace, "gameplay.json").at("quest_encounters");
+    const auto& recipes = shared_input(workspace, "groups.json").at("projectile_trials");
     const Json scenes=read("_ExcelBinOutput/SceneExcelConfigData.json");
     for (const auto& spec:recipes) for (const auto& scene:scenes) {
         if (spec.at("kind")!="reverse_projectiles" ||

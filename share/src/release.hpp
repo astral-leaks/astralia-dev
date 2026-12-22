@@ -1249,7 +1249,7 @@ inline size_t inspect(const fs::path &pack, bool v2, Verify verify, const fs::pa
         std::string path(raw.begin(), raw.end());
         require(path > prev &&
                 (path.starts_with("keys/") || path.starts_with("protocol-profile/") ||
-                 path.starts_with("server/scripts/") || path.starts_with("server/wish-web/")) &&
+                 path.starts_with("server/wish-web/")) &&
                 path.find_first_of("\\:") == std::string::npos && path.find("/../") == std::string::npos);
         prev = path;
         size = get_size(cursor);
@@ -1307,7 +1307,7 @@ struct Writer {
     }
     void finish(const fs::path &dir) {
         require(expected.contains("protocol-profile/manifest.json") &&
-                expected.contains("server/scripts/slice.luau") && expected.contains("keys/SigningKey.der"));
+                expected.contains("keys/SigningKey.der"));
 
         const size_t bytes = 44 + index.size() + payload_overhead + envelope_size + body.size() + 64;
         const size_t padding = (block - bytes % block) % block;

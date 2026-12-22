@@ -79,14 +79,14 @@ static void check_quota(const fs::path &work, const fs::path &crypto, const fs::
     const auto test = work / "quota-check";
     fs::create_directory(test);
     run("x86_64-w64-mingw32-gcc -O0 -DDISTRIBUTION_QUOTA_TEST -include "
-        "test/share/tools/windows/sqlcipher_quota_test.h "
+        "test/storage.cpp "
         "-DSQLITE_THREADSAFE=1 -DSQLITE_HAS_CODEC -DSQLITE_TEMP_STORE=2 -DHAVE_STDINT_H=1 "
         "-DSQLITE_EXTRA_INIT=sqlcipher_extra_init -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown "
         "-I" +
         quote(crypto.parent_path().parent_path() / "include") + " -c " + quote(sql / "sqlcipher.c") + " -o " +
         quote(test / "quota.o"));
     run("x86_64-w64-mingw32-g++ -std=c++20 -O2 -s -static" + flags +
-        " test/share/tools/windows/sqlcipher_quota_test.cpp " + quote(test / "quota.o") + " " + quote(crypto) +
+        " test/storage.cpp " + quote(test / "quota.o") + " " + quote(crypto) +
         " -lcrypt32 -lws2_32 -lbcrypt -ladvapi32 -lgdi32 -o " + quote(test / "quota.exe"));
     run("cd " + quote(test) + " && WINEDEBUG=-all wine ./quota.exe");
 }
@@ -411,9 +411,6 @@ static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool sn
     cfg.erase("local_beyond_archives");
     fs::remove(out / "resources/server.pack");
 
-    fs::create_directories(out / "server/scripts");
-    cp(src(cfg.at("script").get<std::string>()), out / "server/scripts/slice.luau");
-    cfg["script"] = "../server/scripts/slice.luau";
     const auto web = out / "server/wish-web";
     fs::remove_all(web);
     for (const auto &[name, bytes] : wish_assets::collect()) {
@@ -423,9 +420,6 @@ static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool sn
         file.write(bytes.data(), bytes.size());
         file.close();
     }
-    fs::remove(out / "scripts/slice.luau");
-    if (fs::is_directory(out / "scripts") && fs::is_empty(out / "scripts"))
-        fs::remove(out / "scripts");
 
     if (snapshot) {
         fs::remove(out / "data/server.sqlite");
@@ -680,7 +674,7 @@ int main(int argc, char **argv) {
             windows = std::async(std::launch::async, build_windows, work, keys, full, sdk);
             protect = std::async(std::launch::async, build_package_tool, work);
             if (full) {
-                run(crypto + "test/share/tools/release_crypto_test.cpp -lz" + link +
+                run(crypto + "test/package.cpp -lz" + link +
                     quote(work / "crypto-test"));
                 run(quote(work / "crypto-test"));
             }
@@ -720,7 +714,6 @@ int main(int argc, char **argv) {
                 fs::remove(base / "release.asmeta");
                 fs::remove(base / "release.sig");
                 fs::remove_all(base / "keys");
-                fs::remove_all(base / "server/scripts");
             }
             J info;
             profile = prepare_stage(stage, base, with_db || full, info);

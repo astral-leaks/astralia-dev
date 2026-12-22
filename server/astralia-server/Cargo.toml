@@ -37,3 +37,6 @@ openssl = { workspace = true, features = ["vendored"] }
 [target.'cfg(not(windows))'.dependencies]
 openssl.workspace = true
 
+[[test]]
+name = "integration"
+path = "../../test/server.rs"

@@ -17,9 +17,5 @@ miniz_oxide = { version = "0.8", optional = true }
 thiserror.workspace = true
 zeroize.workspace = true
 
-[dev-dependencies]
-proptest.workspace = true
-
 [features]
-test-fixtures = []
 protected-distribution = ["dep:openssl", "dep:miniz_oxide"]

@@ -389,7 +389,7 @@ int main(int argc, char **argv) {
                 hidden.push_back(file);
                 continue;
             }
-            if (prepare && (name.starts_with("keys/") || name.starts_with("server/scripts/") ||
+            if (prepare && (name.starts_with("keys/") ||
                             name.starts_with("server/wish-web/") || name.starts_with("protocol-profile/"))) {
 
                 require(sources.emplace(name, file).second);
