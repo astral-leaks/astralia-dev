@@ -708,7 +708,7 @@ void collect_mtimes(const fs::path &base, const fs::path &dir, std::map<std::str
         if (name == ".DS_Store")
             continue;
         const auto ext = it->path().extension().string();
-        if (ext != ".rs" && ext != ".toml" && ext != ".cpp" && ext != ".hpp" && ext != ".h" && ext != ".mm" &&
+        if (ext != ".rs" && ext != ".tsv" && ext != ".toml" && ext != ".cpp" && ext != ".hpp" && ext != ".h" && ext != ".mm" && ext != ".luac" &&
             ext != ".c" && name != "CMakeLists.txt" && name != "Cargo.lock" && name != "roles.json") {
             continue;
         }
@@ -749,18 +749,16 @@ std::vector<std::string> detect_auto_scopes(const fs::path &root, const fs::path
             scopes.insert("official-start");
             scopes.insert("mizuki-tests");
         }
-        if (rel.starts_with(path_for("profiles") + "/lua/") && rel.ends_with(".luac"))
-            scopes.insert("update");
         if (server.contains(rel) || rel.starts_with((path_for("serverSource") + "/")) ||
             rel.starts_with((path_for("cargoConfig") + "/")) || rel.starts_with("Cargo.") ||
-            rel == "rust-toolchain.toml" || rel == (path_for("driver") + "/astralia_build.hpp") ||
-            (rel.starts_with(path_for("profiles") + "/lua/") && rel.ends_with(".luac"))) {
+            rel == "rust-toolchain.toml") {
             scopes.insert("server-bin");
         } else if (rel.rfind((path_for("profiles") + "/"), 0) == 0) {
             scopes.insert("update");
         } else if (rel == path_for("driver") + "/official_start.cpp") {
             scopes.insert("official-start");
         } else if (rel == path_for("driver") + "/launcher.rs" ||
+                   rel == path_for("driver") + "/startup.cpp" || rel == path_for("driver") + "/build.rs" ||
                    rel == path_for("driver") + "/Cargo.toml" || rel == path_for("driver") + "/Cargo.lock") {
             scopes.insert("launcher");
         } else if (rel.starts_with((path_for("clientSource") + "/")) ||
@@ -927,8 +925,8 @@ int execute_scope(const fs::path &root, const std::string &scope, const Options 
     };
 
     if (scope == "server-bin") {
-        astralia::build::ServerBuild fresh(root, opt.dry_run);
-        env.merge(fresh.environment());
+        astralia::build::ServerBuild build(env.at("CARGO_TARGET_DIR"), opt.rust_profile, opt.dry_run);
+        env.merge(build.environment());
         std::vector<std::string> cmd = {"cargo", "build"};
         push_cargo_common(cmd);
         push_cargo_profile(cmd, opt.rust_profile);

@@ -319,32 +319,11 @@ pub fn rules() -> &'static Rules {
         None => panic!(),
     }
 }
-pub fn discover_generated_profiles(root: &std::path::Path) -> Vec<(std::path::PathBuf, String)> {
-    let Ok(entries) = std::fs::read_dir(root) else {
-        return Vec::new();
-    };
-    let mut found = Vec::new();
-    for entry in entries.flatten() {
-        let dir = entry.path();
-        let manifest_path = dir.join("manifest.json");
-        let Ok(bytes) = std::fs::read(&manifest_path) else {
-            continue;
-        };
-        let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
-            continue;
-        };
-        if value
-            .get("deployable")
-            .is_some_and(|flag| flag.as_bool() != Some(true))
-        {
-            continue;
-        }
-        if let Some(build) = value.get("client_build").and_then(|v| v.as_str()) {
-            found.push((dir, build.to_owned()));
-        }
-    }
-    found.sort_by(|a, b| a.0.cmp(&b.0));
-    found
+#[path = "generated.rs"]
+mod generated;
+
+pub fn discover_generated_profiles(root: &std::path::Path) -> Vec<(PathBuf, String)> {
+    generated::profiles(root).unwrap_or_default()
 }
 pub fn discover_generated_profile_dir() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("ASTRALIA_PROFILE_DIR") {
@@ -356,11 +335,7 @@ pub fn discover_generated_profile_dir() -> Option<PathBuf> {
         .ancestors()
         .map(|p| p.join("profiles/generated"))
         .find(|p| p.is_dir())?;
-    discover_generated_profiles(&generated)
-        .into_iter()
-        .rev()
-        .map(|(path, _)| path)
-        .find(|path| path.join("resources").is_dir())
+    generated::latest(&generated).ok()
 }
 
 #[derive(Deserialize, PartialEq)]

@@ -1328,6 +1328,7 @@ pub(crate) struct BasicFeatureState {
     pub lunch_box_slots: BTreeMap<u32, u32>,
     pub placed_widget_gadgets: BTreeMap<u32, (u32, u32)>,
     pub next_widget_gadget_seq: u32,
+    pub chat_language: astralia_core::replies::Language,
     pub uid_watermark: Option<String>,
     game_time: u32,
     game_clock_elapsed: std::time::Duration,
@@ -1491,6 +1492,7 @@ impl Default for BasicFeatureState {
             lunch_box_slots: BTreeMap::new(),
             placed_widget_gadgets: BTreeMap::new(),
             next_widget_gadget_seq: 1,
+            chat_language: Default::default(),
             uid_watermark: None,
             game_time: 480,
             game_clock_elapsed: std::time::Duration::ZERO,
@@ -1693,6 +1695,8 @@ pub(crate) struct SavedBasicFeatures {
     lunch_box_slots: BTreeMap<u32, u32>,
     #[prost(string, optional, tag = "15")]
     uid_watermark: Option<String>,
+    #[prost(string, tag = "76")]
+    chat_language: String,
     #[prost(uint32, optional, tag = "16")]
     game_time: Option<u32>,
     #[prost(uint32, optional, tag = "17")]
@@ -2187,6 +2191,31 @@ impl BasicFeatureState {
         self.game_clock_started = (!self.is_paused).then(std::time::Instant::now);
     }
 
+    pub(crate) fn record_chat(
+        &mut self,
+        sender: u32,
+        recipient: u32,
+        now: u64,
+        text: String,
+    ) -> astralia_protocol::canonical::chat::Info {
+        let sequence = self
+            .chat_history
+            .iter()
+            .map(|entry| entry.sequence)
+            .max()
+            .unwrap_or_default()
+            .saturating_add(1);
+        self.chat_history.push(SavedChatEntry {
+            sender_uid: sender,
+            target_uid: recipient,
+            time_sec: (now / 1000) as u32,
+            sequence,
+            text: text.clone(),
+        });
+        let excess = self.chat_history.len().saturating_sub(200);
+        self.chat_history.drain(..excess);
+        astralia_protocol::canonical::chat::info(sender, recipient, now, sequence, text)
+    }
     pub(crate) fn saved_with_game_time(&self, minute: u32) -> SavedBasicFeatures {
         let mut saved = self.saved();
         saved.game_time = Some(minute);
@@ -2240,6 +2269,7 @@ impl BasicFeatureState {
             chat_emojis: Some(self.chat_emojis.clone()),
             background_active_widgets: self.background_active_widgets.iter().copied().collect(),
             lunch_box_slots: self.lunch_box_slots.clone(),
+            chat_language: self.chat_language.code().into(),
             uid_watermark: self.uid_watermark.clone(),
             game_time: Some(self.game_time),
             world_level: Some(self.world_level),
@@ -2429,6 +2459,7 @@ impl BasicFeatureState {
         self.chat_emojis = saved.chat_emojis.unwrap_or_default();
         self.background_active_widgets = saved.background_active_widgets.into_iter().collect();
         self.lunch_box_slots = saved.lunch_box_slots;
+        self.chat_language = astralia_core::replies::Language::parse(&saved.chat_language).unwrap_or_default();
         self.uid_watermark = saved.uid_watermark;
         if let Some(gt) = saved.game_time {
             self.game_time = cn::scene_context::saved_game_minute(gt);
@@ -14872,3 +14903,7 @@ fn handle_packet_with_world_level(
         }),
     }
 }
+
+#[cfg(test)]
+#[path = "../../../test/chat_language.rs"]
+mod chat_language;

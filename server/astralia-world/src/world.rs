@@ -338,64 +338,6 @@ mod aq {
             }
         }
 
-        pub(crate) fn aq_command(&mut self, mode: u8, finish: bool, text: &str) -> Result<Event, &'static str> {
-            if self.stygian.state.active {
-                return Err("");
-            }
-            let mut next = self.roster.aq;
-            match mode {
-                4 | 5 => {
-                    next.stage = mode - 3;
-                    next.cleanup = false;
-                }
-                6 => {
-                    next.stage = if finish { 4 } else { 3 };
-                    next.cleanup = false;
-                }
-                12 => {
-                    next.holy_soil = if finish { 2 } else { 1 };
-                }
-                13 => {
-                    next.cleanup = true;
-                }
-                123 => {}
-                _ => return Err(""),
-            }
-            let scene = if mode == 123 {
-                astralia_core::profile::current().aq.mirror.scene
-            } else if mode == 12 && finish {
-                astralia_core::profile::current().aq.source.scene
-            } else if matches!(mode, 4 | 5 | 6) && !finish {
-                astralia_core::profile::current().aq.source.scene
-            } else {
-                self.scene_id()
-            };
-            let cross_scene = scene != self.scene_id();
-            let row = astralia_protocol::resource::warp::scene(scene);
-            let position = if cross_scene {
-                row.and_then(|r| r.position)
-                    .map(|[x, y, z]| Vec3 { x, y, z })
-                    .or_else(|| {
-                        (scene == crate::settings::current().spawn.scene)
-                            .then_some(crate::settings::current().spawn.position())
-                    })
-                    .ok_or("")?
-            } else {
-                self.position().ok_or("")?
-            };
-            if !self.teleport_coords(position, Some(scene)) {
-                return Err("");
-            }
-            self.roster.aq = next;
-            let messages = self.chat.append(true, text.into()).into_iter().collect();
-            Ok(Event::ChatTeleport {
-                scene,
-                cross_scene,
-                dungeon_id: row.map_or(0, |r| r.dungeon_id),
-                tags: None,
-                messages,
-            })
-        }
     }
 }
 
@@ -561,7 +503,7 @@ mod artifact {
             main: bool,
             prop: u32,
             value: Option<f32>,
-        ) -> Result<String, &'static str> {
+        ) -> Result<(), &'static str> {
             let catalog = self
                 .chat
                 .artifacts
@@ -638,7 +580,7 @@ mod artifact {
             edits.sort_by_key(|e| e.item);
             self.roster.artifact_edits = edits.into();
             self.mutation_epoch = epoch;
-            Ok(String::new())
+            Ok(())
         }
 
         pub(crate) fn grant_artifact_set(
@@ -646,7 +588,7 @@ mod artifact {
             set: u32,
             main_prop: u32,
             subs: [(u32, f32); 4],
-        ) -> Result<String, &'static str> {
+        ) -> Result<(), &'static str> {
             self.grant_artifact_pieces(set, None, main_prop, subs)
         }
         pub(crate) fn grant_artifact_pieces(
@@ -655,7 +597,7 @@ mod artifact {
             slot: Option<u32>,
             main_prop: u32,
             subs: [(u32, f32); 4],
-        ) -> Result<String, &'static str> {
+        ) -> Result<(), &'static str> {
             if slot.is_some_and(|slot| !(1..=5).contains(&slot)) {
                 return Err("");
             }
@@ -737,7 +679,7 @@ mod artifact {
             let epoch = self.mutation_epoch.checked_add(1).ok_or("")?;
             self.roster.artifact_edits = edits.into();
             self.mutation_epoch = epoch;
-            Ok(String::new())
+            Ok(())
         }
     }
 }
@@ -757,7 +699,6 @@ pub mod chat {
         StaminaFull,
         StaminaConsumption(bool),
         NpcClear,
-        Player(u8),
         UidWatermark(Option<String>),
         Npc(usize),
         SetMonsterElement(Option<astralia_core::domain::ProtagonistElement>),
@@ -780,19 +721,10 @@ pub mod chat {
             main: u32,
             subs: [(u32, f32); 4],
         },
-        Video(Option<u32>),
-        Cutscene(u32),
-        Aq {
-            mode: u8,
-            finish: bool,
-        },
         Clear(char),
         SpawnSet(u8),
-        ReloadAppearance,
+        Help,
         Training(astralia_core::command::TrainingSetting),
-        OpenOrnament,
-        Ornament(u32),
-
         GiveItem {
             id: u32,
             count: u32,
@@ -840,6 +772,7 @@ pub mod chat {
     }
     #[derive(Debug, Default)]
     pub struct Chat {
+        pub language: astralia_core::replies::Language,
         pub element_locks: std::collections::BTreeMap<u32, astralia_core::domain::ProtagonistElement>,
         pub artifacts: Option<&'static astralia_protocol::resource::artifacts::Catalog>,
         pub avatar_catalog: Option<Arc<astralia_protocol::resource::avatars::AvatarCatalog>>,
@@ -893,6 +826,15 @@ pub mod chat {
             }
         }
         pub fn prepare(&mut self, sequence: u32, text: &str, at: Vec3) -> Result<Option<Action>, &'static str> {
+            self.prepare_parsed(sequence, text, at, astralia_core::command::parse(text))
+        }
+        pub(super) fn prepare_parsed(
+            &mut self,
+            sequence: u32,
+            text: &str,
+            at: Vec3,
+            parsed: Result<Parsed, &'static str>,
+        ) -> Result<Option<Action>, &'static str> {
             if sequence == 0 {
                 return Err("");
             }
@@ -903,99 +845,139 @@ pub mod chat {
                 return Ok(None);
             }
             self.last_request = Some(sequence);
-            let parsed = astralia_core::command::parse(text)?;
-            if let Parsed::SetMonsterElement(element) = parsed {
-                return Ok(Some(Action::SetMonsterElement(element)));
-            }
-            if parsed == Parsed::Spam {
-                return Ok(Some(Action::Spam));
-            }
-            if let Parsed::ScreenPreset(preset) = parsed {
-                return Ok(Some(Action::ScreenPreset(preset)));
-            }
-            if let Parsed::Artifact {
-                slot,
-                main,
-                prop,
-                value,
-            } = parsed
-            {
-                return Ok(Some(Action::Artifact {
+            let parsed = parsed?;
+            let spec = match parsed {
+                Parsed::Quest(_) => return Err("disabled"),
+                Parsed::Help => return Ok(Some(Action::Help)),
+                Parsed::StaminaFull => return Ok(Some(Action::StaminaFull)),
+                Parsed::StaminaConsumption(v) => return Ok(Some(Action::StaminaConsumption(v))),
+                Parsed::NpcClear => return Ok(Some(Action::NpcClear)),
+                Parsed::UidWatermark => {
+                    return Ok(Some(Action::UidWatermark(astralia_core::command::parse_uid_watermark(
+                        text,
+                    )?)));
+                }
+                Parsed::Npc { index } => return Ok(Some(Action::Npc(index))),
+                Parsed::SetMonsterElement(v) => return Ok(Some(Action::SetMonsterElement(v))),
+                Parsed::Spam => return Ok(Some(Action::Spam)),
+                Parsed::ScreenPreset(v) => return Ok(Some(Action::ScreenPreset(v))),
+                Parsed::Artifact {
                     slot,
                     main,
                     prop,
                     value,
-                }));
-            }
-            if let Parsed::ArtifactSet { set, main, subs } = parsed {
-                return Ok(Some(Action::ArtifactSet { set, main, subs }));
-            }
-            if let Parsed::ArtifactPiece { set, slot, main, subs } = parsed {
-                return Ok(Some(Action::ArtifactPiece { set, slot, main, subs }));
-            }
-            if let Parsed::Npc { index } = parsed {
-                return Ok(Some(Action::Npc(index)));
-            }
-            if parsed == Parsed::NpcClear {
-                return Ok(Some(Action::NpcClear));
-            }
-            if let Parsed::Player(preset) = parsed {
-                return Ok(Some(Action::Player(preset)));
-            }
-            if parsed == Parsed::UidWatermark {
-                return Ok(Some(Action::UidWatermark(astralia_core::command::parse_uid_watermark(
-                    text,
-                )?)));
-            }
-            if let Parsed::Video { index } = parsed {
-                return Ok(Some(Action::Video(index)));
-            }
-            if let Parsed::Cutscene { id } = parsed {
-                return Ok(Some(Action::Cutscene(id)));
-            }
-            if let Parsed::Clear { kind } = parsed {
-                return Ok(Some(Action::Clear(kind)));
-            }
-            if let Parsed::SpawnSet(slot) = parsed {
-                if self.spawned.is_empty() {
-                    return Err("");
+                } => {
+                    return Ok(Some(Action::Artifact {
+                        slot,
+                        main,
+                        prop,
+                        value,
+                    }));
                 }
-                self.spawn_slots
-                    .insert(slot, self.spawned.iter().map(|m| m.monster_id).collect());
-                return Ok(Some(Action::SpawnSet(slot)));
-            }
-            if let Parsed::SpawnSlotClear(slot) = parsed {
-                self.spawn_slots.remove(&slot);
-                return Ok(Some(Action::SpawnSet(slot)));
-            }
-            if let Parsed::Ornament { id } = parsed {
-                return Ok(Some(Action::Ornament(id)));
-            }
-            if parsed == Parsed::OpenOrnament {
-                return Ok(Some(Action::OpenOrnament));
-            }
-
-            let Parsed::Spawn(spec) = parsed else {
-                return Err("");
+                Parsed::ArtifactSet { set, main, subs } => return Ok(Some(Action::ArtifactSet { set, main, subs })),
+                Parsed::ArtifactPiece { set, slot, main, subs } => {
+                    return Ok(Some(Action::ArtifactPiece { set, slot, main, subs }));
+                }
+                Parsed::Clear { kind } => return Ok(Some(Action::Clear(kind))),
+                Parsed::Training(v) => return Ok(Some(Action::Training(v))),
+                Parsed::GiveItem { id, count } => return Ok(Some(Action::GiveItem { id, count })),
+                Parsed::GiveItems => return Ok(Some(Action::GiveItems)),
+                Parsed::GiveArtifacts => return Ok(Some(Action::GiveArtifacts)),
+                Parsed::GiveWeapons {
+                    level,
+                    id,
+                    maximum,
+                    refinement,
+                    count,
+                } => {
+                    return Ok(Some(Action::GiveWeapons {
+                        level,
+                        id,
+                        maximum,
+                        refinement,
+                        count,
+                    }));
+                }
+                Parsed::Give {
+                    target,
+                    maximum,
+                    constellation,
+                } => {
+                    return Ok(Some(Action::Give {
+                        target,
+                        maximum,
+                        constellation,
+                    }));
+                }
+                Parsed::Status(v) => return Ok(Some(Action::Status(v))),
+                Parsed::GodMode { enabled } => return Ok(Some(Action::GodMode { enabled })),
+                Parsed::SpawnSet(slot) => {
+                    if self.spawned.is_empty() || self.spawned.len() > MAX_LIVE_MONSTERS {
+                        return Err("unavailable");
+                    }
+                    self.spawn_slots
+                        .insert(slot, self.spawned.iter().map(|m| m.monster_id).collect());
+                    return Ok(Some(Action::SpawnSet(slot)));
+                }
+                Parsed::SpawnSlotClear(slot) => {
+                    self.spawn_slots.remove(&slot);
+                    return Ok(Some(Action::SpawnSet(slot)));
+                }
+                Parsed::Kill { all } => return Ok(Some(Action::Kill(all))),
+                Parsed::Position => return Ok(Some(Action::Position)),
+                Parsed::Teleport { x, y, z, scene } => {
+                    if let (Some(resolve), Some(id)) = (self.warp_destination, scene) {
+                        resolve(id).ok_or("unavailable")?;
+                    }
+                    return Ok(Some(Action::Teleport {
+                        position: Vec3 { x, y, z },
+                        scene,
+                    }));
+                }
+                Parsed::Warp { scene } => {
+                    let row = astralia_protocol::resource::warp::scene(scene);
+                    let arrival = self.warp_destination.and_then(|resolve| resolve(scene));
+                    let vector = |[x, y, z]: [f32; 3]| Vec3 { x, y, z };
+                    let position = row
+                        .and_then(|r| r.position)
+                        .map(vector)
+                        .or_else(|| arrival.as_ref().map(|p| p.position))
+                        .ok_or("unavailable")?;
+                    let rotation = row
+                        .and_then(|r| r.rotation)
+                        .map(vector)
+                        .or_else(|| arrival.map(|p| p.rotation));
+                    return Ok(Some(Action::Warp {
+                        scene,
+                        position,
+                        rotation,
+                        dungeon_id: row.map_or(0, |r| r.dungeon_id),
+                        special_tags: row.map_or(&[], |r| r.special_tags.as_slice()),
+                    }));
+                }
+                Parsed::Energy { enabled } => return Ok(Some(Action::Energy { enabled })),
+                Parsed::EnergyFull => return Ok(Some(Action::EnergyFull)),
+                Parsed::SkillCooldown { enabled } => return Ok(Some(Action::SkillCooldown { enabled })),
+                Parsed::Spawn(spec) => spec,
             };
             let saved = if let Target::Slot(slot) = spec.target {
-                Some(self.spawn_slots.get(&slot).filter(|v| !v.is_empty()).ok_or("")?)
+                Some(self.spawn_slots.get(&slot).filter(|v| !v.is_empty()).ok_or("empty")?)
             } else {
                 None
             };
             let total = usize::from(spec.count) * saved.map_or(1, |v| v.len());
             if self.spawned.len() + total > MAX_LIVE_MONSTERS {
-                return Err("");
+                return Err("limit");
             }
-            let catalog = self.catalog.as_ref().ok_or("")?;
+            let catalog = self.catalog.as_ref().ok_or("unavailable")?;
             if let Target::Id(id) = spec.target
                 && catalog.get(id).is_none()
             {
-                return Err("");
+                return Err("unavailable");
             }
             let next = self.next_entity.max(FIRST_MONSTER_ENTITY);
             if next.checked_add(total as u32).is_none() {
-                return Err("");
+                return Err("unavailable");
             }
             let mut rows = Vec::with_capacity(total);
             for i in 0..total {
@@ -1004,17 +986,20 @@ pub mod chat {
                     Target::Slot(_) => saved.unwrap()[i % saved.unwrap().len()],
                     Target::Random => {
                         let ids = catalog.hostile_ids.as_slice();
+                        if ids.is_empty() {
+                            return Err("unavailable");
+                        }
                         ids[rand::random_range(0..ids.len())]
                     }
                 };
-                let stats = catalog.stats(id, spec.level).ok_or("")?;
+                let stats = catalog.stats(id, spec.level).ok_or("unavailable")?;
                 if stats[0] <= 0. {
-                    return Err("");
+                    return Err("unavailable");
                 }
                 let positions: Vec<_> = rows.iter().map(|r: &SpawnedMonster| r.position).collect();
                 let position = nearby_spawn_position(at, spec.count, &positions);
                 if !position.within_bounds(astralia_core::MAX_TRANSFORM_COMPONENT) {
-                    return Err("");
+                    return Err("unavailable");
                 }
                 rows.push(SpawnedMonster {
                     entity_id: next + i as u32,
@@ -1077,7 +1062,6 @@ mod training {
 
     #[derive(Debug)]
     pub(crate) struct ReturnRoster {
-        pub(crate) enemy_lock: bool,
         pub(crate) entity: u32,
         pub(crate) scene: u32,
         pub(crate) position: astralia_core::Vec3,
@@ -1186,7 +1170,6 @@ mod training {
                 return false;
             };
             let saved = ReturnRoster {
-                enemy_lock: true,
                 entity: self.entity_id,
                 scene: self.scene_id(),
                 position,
@@ -1202,9 +1185,7 @@ mod training {
                 self.training_roster = previous;
                 return false;
             }
-            let mut stage = previous.unwrap_or(saved);
-            stage.enemy_lock = true;
-            self.training_roster = Some(stage);
+            self.training_roster = Some(previous.unwrap_or(saved));
             self.chat.godmode = true;
             self.roster.all_owned = true;
             true
@@ -6249,7 +6230,6 @@ impl World {
             .training
             .as_mut()
             .is_some_and(|run| run.record(defender, damage, std::time::Instant::now()))
-            && self.training_roster.as_ref().is_none_or(|stage| stage.enemy_lock)
         {
             return Some(Event::MonsterHealthChanged {
                 entity: defender,
@@ -6259,10 +6239,7 @@ impl World {
                 defeated: None,
             });
         }
-        if self
-            .training_roster
-            .as_ref()
-            .map_or(self.chat.godmode, |stage| stage.enemy_lock)
+        if self.training_roster.is_some() || self.chat.godmode
         {
             self.chat.health.insert(defender, previous);
             return Some(Event::MonsterHealthChanged {
@@ -6566,26 +6543,46 @@ impl World {
             return Event::ChatReply {
                 inventory_changed: false,
                 roster_changed: false,
-                messages: self.chat.append(false, "".into()).into_iter().collect(),
+                messages: self
+                    .chat
+                    .append(false, self.chat.language.msg("length"))
+                    .into_iter()
+                    .collect(),
                 monsters: Vec::new(),
                 gadgets: Vec::new(),
                 removed: Vec::new(),
                 killed: false,
             };
         }
-        let quiet_reply = text
-            .split_whitespace()
-            .next()
-            .is_some_and(|verb| verb.trim_start_matches('/').eq_ignore_ascii_case("video"));
+        let lang = self.chat.language;
+        let parsed = astralia_core::command::parse(text);
+        let arg = |i| text.split_whitespace().nth(i).unwrap_or_default().to_string();
+        let avatar = if self.roster.selected == 0 {
+            self.roster.team[0]
+        } else {
+            self.roster.selected
+        };
+        let coords = |key, scene: u32, p: Vec3| {
+            lang.render(
+                key,
+                &[
+                    ("scene", scene.to_string()),
+                    ("x", format!("{:.3}", p.x)),
+                    ("y", format!("{:.3}", p.y)),
+                    ("z", format!("{:.3}", p.z)),
+                    ("avatar", avatar.to_string()),
+                ],
+            )
+        };
         let at = self.position().unwrap_or(crate::settings::current().spawn.position());
         let slot_mutation = matches!(
-            astralia_core::command::parse(text),
+            parsed,
             Ok(astralia_core::command::Parsed::SpawnSet(_) | astralia_core::command::Parsed::SpawnSlotClear(_))
         );
         let result = if slot_mutation && self.mutation_epoch == u64::MAX {
-            Err("")
+            Err("unavailable")
         } else {
-            self.chat.prepare(sequence, text, at)
+            self.chat.prepare_parsed(sequence, text, at, parsed)
         };
         if matches!(result, Ok(None)) {
             return Event::ChatReply {
@@ -6608,15 +6605,14 @@ impl World {
         let response = match result {
             Ok(Some(chat::Action::NpcClear)) => {
                 out.push(Event::NpcClear);
-                "".into()
-            }
-            Ok(Some(chat::Action::Player(preset))) => {
-                out.push(Event::PlayerPreset(preset));
-                String::new()
+                lang.msg("npc_clear")
             }
             Ok(Some(chat::Action::UidWatermark(text))) => {
+                let reply = text
+                    .as_ref()
+                    .map_or_else(|| lang.msg("reset"), |uid| lang.render("uid", &[("uid", uid.clone())]));
                 out.push(Event::UidWatermark(text));
-                String::new()
+                reply
             }
             Ok(Some(chat::Action::Npc(index))) => {
                 let rows: Vec<_> = astralia_core::command::added_npc_ids()
@@ -6632,8 +6628,8 @@ impl World {
                         (i + 1, npc_id, position)
                     })
                     .collect();
-                if rows.iter().any(|(_, _, p)| !p.within_bounds(MAX_TRANSFORM_COMPONENT)) {
-                    "".into()
+                if rows.is_empty() || rows.iter().any(|(_, _, p)| !p.within_bounds(MAX_TRANSFORM_COMPONENT)) {
+                    lang.msg("unavailable")
                 } else {
                     for (number, npc_id, position) in rows {
                         out.push(Event::NpcSpawn {
@@ -6642,7 +6638,14 @@ impl World {
                             position,
                         });
                     }
-                    if index == 0 { String::new() } else { String::new() }
+                    if index == 0 {
+                        lang.render(
+                            "npcs",
+                            &[("count", astralia_core::command::added_npc_ids().len().to_string())],
+                        )
+                    } else {
+                        lang.render("npc", &[("index", index.to_string())])
+                    }
                 }
             }
             Ok(Some(chat::Action::SetMonsterElement(element))) => {
@@ -6677,20 +6680,26 @@ impl World {
                             entity,
                             element: Some(element),
                         });
-                        String::new()
+                        lang.render("lock", &[("element", arg(2))])
                     } else {
-                        "".into()
+                        lang.msg("unavailable")
                     }
                 } else {
                     for (entity, _) in std::mem::take(&mut self.chat.element_locks) {
                         out.push(Event::MonsterElementLock { entity, element: None });
                     }
-                    "".into()
+                    lang.msg("unlock")
                 }
             }
             Ok(Some(chat::Action::ScreenPreset(preset))) => {
                 out.push(Event::ScreenPresetRequested { preset });
-                String::new()
+                lang.render(
+                    "screen",
+                    &[(
+                        "ratio",
+                        ["", "auto", "16:9", "4:3", "21:9", "3:2"][usize::from(preset)].into(),
+                    )],
+                )
             }
             Ok(Some(chat::Action::Spam)) => {
                 let mut messages = Vec::with_capacity(31);
@@ -6712,51 +6721,6 @@ impl World {
                     killed,
                 };
             }
-            Ok(Some(chat::Action::Aq { mode, finish })) => match self.aq_command(mode, finish, text) {
-                Ok(event) => return event,
-                Err(message) => message.into(),
-            },
-            Ok(Some(chat::Action::Ornament(id))) => {
-                let event = self.select_ornament(&[id]);
-                match event {
-                    Event::OrnamentSelected { retcode: 0, .. } => {
-                        roster_changed = true;
-                        String::new()
-                    }
-                    _ => String::new(),
-                }
-            }
-            Ok(Some(chat::Action::OpenOrnament)) => {
-                if self
-                    .roster
-                    .materials
-                    .iter()
-                    .any(|(id, n)| *id == astralia_core::profile::current().ornament.item && *n >= 1)
-                {
-                    inventory_changed = true;
-                    roster_changed = true;
-                    String::new()
-                } else if let Some(epoch) = self.mutation_epoch.checked_add(1) {
-                    let mut items = self.roster.materials.to_vec();
-                    items.push((astralia_core::profile::current().ornament.item, 1));
-                    items.sort_unstable_by_key(|(id, _)| *id);
-                    let mut proposed = self.roster.clone();
-                    proposed.materials = items.into();
-                    proposed.selected_ornament = astralia_core::profile::current().ornament.special;
-                    if proposed.valid() {
-                        self.roster = proposed;
-                        self.mutation_epoch = epoch;
-                        inventory_changed = true;
-                        roster_changed = true;
-                        String::new()
-                    } else {
-                        "".into()
-                    }
-                } else {
-                    "".into()
-                }
-            }
-
             Ok(Some(chat::Action::Clear(kind))) => {
                 let active = if self.roster.selected != 0 {
                     self.roster.selected
@@ -6764,7 +6728,7 @@ impl World {
                     self.roster.team[0]
                 };
                 if active == 0 || (kind == 'c' && self.stygian.state.active) {
-                    String::new()
+                    lang.msg("unavailable")
                 } else if let Some(epoch) = self.mutation_epoch.checked_add(1) {
                     let mut proposed = self.roster.clone();
                     match kind {
@@ -6836,18 +6800,12 @@ impl World {
                             let _ = self.set_team([active, 0, 0, 0], active);
                             self.stygian.return_team = None;
                         }
-                        match kind {
-                            'c' => "",
-                            'w' => "",
-                            'a' => "",
-                            _ => "",
-                        }
-                        .into()
+                        lang.msg(&format!("cl_{kind}"))
                     } else {
-                        "".into()
+                        lang.msg("unavailable")
                     }
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::GiveItem { id, count })) => {
@@ -6858,9 +6816,9 @@ impl World {
                     match self.grant_material(id, count) {
                         Ok(added) => {
                             inventory_changed = added > 0;
-                            String::new()
+                            lang.render("item", &[("id", id.to_string()), ("count", added.to_string())])
                         }
-                        Err(error) => error.into(),
+                        Err(_) => lang.msg("unavailable"),
                     }
                 } else if self
                     .chat
@@ -6872,21 +6830,28 @@ impl World {
                         Some(count) => match self.grant_weapons(Some(id), false, 1, count, None) {
                             Ok(_) => {
                                 inventory_changed = true;
-                                String::new()
+                                lang.render(
+                                    "weapon",
+                                    &[
+                                        ("id", id.to_string()),
+                                        ("lv", "1".into()),
+                                        ("ref", "1".into()),
+                                        ("count", count.to_string()),
+                                    ],
+                                )
                             }
-                            Err(error) => error.into(),
+                            Err(_) => lang.msg("unavailable"),
                         },
-                        None => "".into(),
+                        None => lang.msg("unavailable"),
                     }
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::GiveItems)) => {
                 if let Some(epoch) = self.mutation_epoch.checked_add(1) {
                     let mut proposed = self.roster.clone();
-                    let mut items: std::collections::BTreeMap<u32, u32> =
-                        proposed.materials.iter().copied().collect();
+                    let mut items: std::collections::BTreeMap<u32, u32> = proposed.materials.iter().copied().collect();
                     let all_items = astralia_protocol::resource::items::all_items();
                     for &(id, count) in all_items {
                         if let Some(slot) = astralia_protocol::resource::ores::MATERIAL_IDS
@@ -6905,12 +6870,12 @@ impl World {
                         self.roster = proposed;
                         self.mutation_epoch = epoch;
                         inventory_changed = true;
-                        String::new()
+                        lang.msg("items")
                     } else {
-                        "".into()
+                        lang.msg("unavailable")
                     }
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::Artifact {
@@ -6919,31 +6884,32 @@ impl World {
                 prop,
                 value,
             })) => match self.edit_artifact(slot, main, prop, value) {
-                Ok(message) => {
+                Ok(_) => {
                     inventory_changed = true;
                     roster_changed = true;
-                    message
+                    lang.render(
+                        if main { "main" } else { "sub" },
+                        &[("part", arg(1)), ("stat", arg(3)), ("val", arg(4))],
+                    )
                 }
-                Err(error) => error.into(),
+                Err(_) => lang.msg("unavailable"),
             },
-            Ok(Some(chat::Action::ArtifactSet { set, main, subs })) => {
-                match self.grant_artifact_set(set, main, subs) {
-                    Ok(message) => {
-                        inventory_changed = true;
-                        roster_changed = true;
-                        message
-                    }
-                    Err(error) => error.into(),
+            Ok(Some(chat::Action::ArtifactSet { set, main, subs })) => match self.grant_artifact_set(set, main, subs) {
+                Ok(_) => {
+                    inventory_changed = true;
+                    roster_changed = true;
+                    lang.render("set", &[("set_id", set.to_string())])
                 }
-            }
+                Err(_) => lang.msg("unavailable"),
+            },
             Ok(Some(chat::Action::ArtifactPiece { set, slot, main, subs })) => {
                 match self.grant_artifact_pieces(set, Some(slot), main, subs) {
-                    Ok(message) => {
+                    Ok(_) => {
                         inventory_changed = true;
                         roster_changed = true;
-                        message
+                        lang.render("piece", &[("set_id", set.to_string()), ("part", arg(1))])
                     }
-                    Err(error) => error.into(),
+                    Err(_) => lang.msg("unavailable"),
                 }
             }
             Ok(Some(chat::Action::GiveArtifacts)) => {
@@ -6952,9 +6918,9 @@ impl World {
                     self.roster.artifacts_cleared = false;
                     self.mutation_epoch = epoch;
                     inventory_changed = true;
-                    String::new()
+                    lang.msg("artifacts")
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::GiveWeapons {
@@ -6966,35 +6932,43 @@ impl World {
             })) => match self.grant_weapons(id, maximum, refinement, count, level) {
                 Ok(_) => {
                     inventory_changed = true;
-                    String::new()
+                    lang.render(
+                        if id.is_some() { "weapon" } else { "weapons" },
+                        &[
+                            ("id", id.unwrap_or_default().to_string()),
+                            ("lv", level.unwrap_or(1).to_string()),
+                            ("ref", if maximum { "max".into() } else { refinement.to_string() }),
+                            ("count", count.to_string()),
+                        ],
+                    )
                 }
-                Err(error) => error.into(),
+                Err(_) => {
+                    if let Some(catalog) = &self.chat.weapons {
+                        let mut rows = catalog
+                            .rows
+                            .as_slice()
+                            .iter()
+                            .filter(|row| id.is_none_or(|id| id == row.id));
+                        if let Some(max) = rows
+                            .clone()
+                            .map(|row| row.max_refinement)
+                            .min()
+                            .filter(|&max| !maximum && refinement > max)
+                        {
+                            lang.range(1, i64::from(max))
+                        } else if let Some(row) = rows.find(|row| level.is_some_and(|lv| u32::from(lv) > row.level)) {
+                            lang.range(1, i64::from(row.level))
+                        } else {
+                            lang.msg("unavailable")
+                        }
+                    } else {
+                        lang.msg("unavailable")
+                    }
+                }
             },
 
-            Ok(Some(chat::Action::Cutscene(id))) => {
-                out.push(Event::Cutscene { id });
-                String::new()
-            }
-            Ok(Some(chat::Action::Video(index))) => {
-                out.push(Event::Video { index });
-                String::new()
-            }
-            Ok(Some(chat::Action::Position)) => {
-                format!(
-                    "scene={}\nactive_avatar={}\nteam={:?}\nx={:.3}, y={:.3}, z={:.3}",
-                    self.scene_id,
-                    if self.roster.selected == 0 {
-                        self.roster.team[0]
-                    } else {
-                        self.roster.selected
-                    },
-                    self.roster.team,
-                    at.x,
-                    at.y,
-                    at.z
-                )
-            }
-            Err(error) => error.to_owned(),
+            Ok(Some(chat::Action::Position)) => coords("pos", self.scene_id, at),
+            Err(error) => lang.error(text, error),
             Ok(None) => String::new(),
             Ok(Some(chat::Action::Give {
                 target,
@@ -7007,7 +6981,7 @@ impl World {
                     self.roster.selected
                 };
                 if target == astralia_core::command::GiveTarget::ActiveCharacter && active == 0 {
-                    "".into()
+                    lang.msg("unavailable")
                 } else if let Some(epoch) = self.mutation_epoch.checked_add(1) {
                     match target {
                         astralia_core::command::GiveTarget::AllCharacters => {
@@ -7040,9 +7014,18 @@ impl World {
                     }
                     self.mutation_epoch = epoch;
                     roster_changed = true;
-                    String::new()
+                    use astralia_core::command::GiveTarget::*;
+                    lang.render(
+                        match target {
+                            AllCharacters if maximum => "max",
+                            AllCharacters => "all",
+                            CurrentTeam => "team",
+                            ActiveCharacter => "active",
+                        },
+                        &[("n", constellation.to_string())],
+                    )
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::Status(request))) => {
@@ -7052,7 +7035,7 @@ impl World {
                     self.roster.selected
                 };
                 if active == 0 {
-                    "".into()
+                    lang.msg("unavailable")
                 } else {
                     match request {
                         astralia_core::command::StatusRequest::Show => {
@@ -7060,10 +7043,7 @@ impl World {
                             if fixed.is_empty() {
                                 format!("{active} 0")
                             } else {
-                                format!(
-                                    "出場中のキャラ（{active}）のステータス固定: {}",
-                                    astralia_core::command::describe_status_overrides(&fixed)
-                                )
+                                format!("{active} {}", astralia_core::command::describe_status_overrides(&fixed))
                             }
                         }
                         astralia_core::command::StatusRequest::Buffs => {
@@ -7074,6 +7054,12 @@ impl World {
                             globals.sort_unstable_by_key(|(k, _)| *k);
                             globals.retain(|(_, v)| *v != 0.0);
                             let mut buff_lines: Vec<String> = Vec::new();
+                            let props = &astralia_core::profile::current().props;
+                            let base_stat = |id| {
+                                ["BASE_HP", "BASE_ATTACK", "BASE_DEFENSE"]
+                                    .iter()
+                                    .any(|name| props.get(*name) == Some(&id))
+                            };
                             let try_artifact = |catalog: &astralia_protocol::resource::artifacts::Catalog| -> std::collections::BTreeMap<u32, f32> {
                                 let mut buffs = std::collections::BTreeMap::<u32, f32>::new();
                                 for e in self.roster.equipment.iter().filter(|e| e.avatar == active && e.slot != 6) {
@@ -7102,11 +7088,12 @@ impl World {
                                 if let Some(wep_equip) = self.roster.equipment.iter().find(|e| e.avatar == active && e.slot == 6 && e.item != 0) {
                                     let serial = wep_equip.item & 0x7fff_ffff;
                                     if let Some(w) = self.roster.weapons.iter().find(|w| w.serial == serial) {
-                                        if let Some(growth) = astralia_protocol::resource::catalogs::weapon_growth::at(w.id, u32::from(w.level))
-                                            .or_else(|| astralia_protocol::resource::weapon_growth::at(w.id, u32::from(w.level)))
+                                        if let Some((level,_))=self.chat.weapons.as_ref().and_then(|catalog|catalog.progression(w.id,w.level,w.maximum))
+                                            && let Some(growth) = astralia_protocol::resource::catalogs::weapon_growth::at(w.id,level)
+                                            .or_else(|| astralia_protocol::resource::weapon_growth::at(w.id,level))
                                         {
                                             for (key, value) in growth.props {
-                                                if key != 1 && key != 4 && key != 7 {
+                                                if !base_stat(key) {
                                                     *buffs.entry(key).or_default() += value;
                                                 }
                                             }
@@ -7116,11 +7103,12 @@ impl World {
                                         }
                                     } else {
                                         let wid = wep_equip.item & 0x1fff_ffff;
-                                        if let Some(growth) = astralia_protocol::resource::catalogs::weapon_growth::at(wid, 90)
-                                            .or_else(|| astralia_protocol::resource::weapon_growth::at(wid, 90))
+                                        if let Some(weapon)=self.chat.weapons.as_ref().and_then(|catalog|catalog.get(wid))
+                                            && let Some(growth) = astralia_protocol::resource::catalogs::weapon_growth::at(wid, weapon.level)
+                                            .or_else(|| astralia_protocol::resource::weapon_growth::at(wid,weapon.level))
                                         {
                                             for (key, value) in growth.props {
-                                                if key != 1 && key != 4 && key != 7 {
+                                                if !base_stat(key) {
                                                     *buffs.entry(key).or_default() += value;
                                                 }
                                             }
@@ -7132,82 +7120,42 @@ impl World {
                             let mut gear_buffs =
                                 try_artifact(astralia_protocol::resource::catalogs::artifacts_catalog());
                             if gear_buffs.is_empty() {
-                                gear_buffs =
-                                    try_artifact(astralia_protocol::resource::artifacts::default_catalog());
+                                gear_buffs = try_artifact(astralia_protocol::resource::artifacts::default_catalog());
                             }
-                            let fmt_val = |key: u32, v: f32| -> String {
-                                match key {
-                                    3 | 6 | 9 | 11 | 30 | 40 | 41 | 42 | 43 | 44 | 45 | 46 | 50 | 51 | 52 | 53
-                                    | 54 | 55 | 56 | 80 | 81 => {
-                                        if (v - v.round()).abs() < 1e-3 {
-                                            format!("{:.0}%", v * 100.0)
-                                        } else {
-                                            format!("{:.1}%", v * 100.0)
-                                        }
-                                    }
-                                    20 | 22 | 23 | 26 | 27 => {
-                                        if (v - v.round()).abs() < 1e-3 {
-                                            format!("{:.0}%", v * 100.0)
-                                        } else {
-                                            format!("{:.1}%", v * 100.0)
-                                        }
-                                    }
-                                    _ => format!("{:.0}", v),
-                                }
-                            };
-                            let name_key = |key: u32| -> &'static str {
-                                match key {
-                                    2 | 3 => "HP",
-                                    5 | 6 => "攻撃力",
-                                    8 | 9 => "防御力",
-                                    28 => "元素熟知",
-                                    20 => "会心率",
-                                    22 => "会心ダメージ",
-                                    23 => "元素チャージ効率",
-                                    26 => "与える治療効果",
-                                    27 => "受ける治療効果",
-                                    30 => "物理ダメージバフ",
-                                    40 => "炎元素ダメージバフ",
-                                    41 => "雷元素ダメージバフ",
-                                    42 => "水元素ダメージバフ",
-                                    43 => "草元素ダメージバフ",
-                                    44 => "風元素ダメージバフ",
-                                    45 => "岩元素ダメージバフ",
-                                    46 => "氷元素ダメージバフ",
-                                    80 => "スキルクールタイム減少",
-                                    81 => "シールド強化",
-                                    _ => "",
-                                }
-                            };
-                            for (key, value) in &gear_buffs {
-                                if *value == 0.0 {
+                            for (key, value) in gear_buffs {
+                                if value == 0.0 {
                                     continue;
                                 }
-                                let n = name_key(*key);
-                                if !n.is_empty() {
-                                    buff_lines.push(format!("- {} +{}", n, fmt_val(*key, *value)));
-                                }
+                                let name = props
+                                    .iter()
+                                    .find(|(_, id)| **id == key)
+                                    .map_or_else(|| key.to_string(), |(name, _)| name.clone());
+                                let amount = if astralia_core::command::artifact_flat(key) || !props.contains_key(&name)
+                                {
+                                    format!("{value:+}")
+                                } else {
+                                    format!("{:+.1}%", value * 100.0)
+                                };
+                                buff_lines.push(format!("- {name} {amount}"));
                             }
                             if modifiers.is_empty() && globals.is_empty() && buff_lines.is_empty() {
                                 format!("{active} 0")
                             } else {
-                                let mut lines = vec![format!("出場中のキャラ（{active}）の稼働中バフ:")];
+                                let mut lines = vec![format!("{active}")];
                                 for b in buff_lines {
                                     lines.push(b);
                                 }
                                 for (ability, modifier, local, parent) in modifiers {
                                     if let Some(parent) = parent {
                                         lines.push(format!(
-                                            "- [能力] ability={ability} id={modifier} local={local} parent={parent}"
+                                            "- ability={ability} id={modifier} local={local} parent={parent}"
                                         ));
                                     } else {
-                                        lines.push(format!(
-                                            "- [能力] ability={ability} id={modifier} local={local}"
-                                        ));
+                                        lines.push(format!("- ability={ability} id={modifier} local={local}"));
                                     }
                                 }
                                 for (key, value) in globals {
-                                    lines.push(format!("- [グローバル] {key}={value}"));
+                                    lines.push(format!("- [global] {key}={value}"));
                                 }
                                 lines.join("\n")
                             }
@@ -7222,9 +7170,9 @@ impl World {
                                 self.roster = proposed;
                                 self.mutation_epoch = epoch;
                                 roster_changed = true;
-                                String::new()
+                                lang.msg("unset")
                             } else {
-                                "".into()
+                                lang.msg("unavailable")
                             }
                         }
                         astralia_core::command::StatusRequest::Set(values, len) => {
@@ -7233,7 +7181,7 @@ impl World {
                                 let mut proposed = self.roster.clone();
                                 proposed.set_status_overrides(active, &changes);
                                 if !proposed.valid() {
-                                    "".into()
+                                    lang.msg("unavailable")
                                 } else {
                                     if let Some(saved) = self.tps_scene.return_roster.as_mut() {
                                         saved.set_status_overrides(active, &changes);
@@ -7241,10 +7189,13 @@ impl World {
                                     self.roster = proposed;
                                     self.mutation_epoch = epoch;
                                     roster_changed = true;
-                                    String::new()
+                                    lang.render(
+                                        "status",
+                                        &[("summary", astralia_core::command::describe_status_overrides(&changes))],
+                                    )
                                 }
                             } else {
-                                "".into()
+                                lang.msg("unavailable")
                             }
                         }
                     }
@@ -7254,9 +7205,22 @@ impl World {
                 let ids = self.chat.spawn_slots.get(&slot).cloned().unwrap_or_default();
 
                 self.roster.spawn_slots[usize::from(slot - 1)] = ids.into();
+                if let Some(saved) = self.tps_scene.return_roster.as_mut() {
+                    saved.spawn_slots.clone_from(&self.roster.spawn_slots);
+                }
                 self.mutation_epoch += 1;
                 roster_changed = true;
-                String::new()
+                lang.render(
+                    if matches!(parsed, Ok(astralia_core::command::Parsed::SpawnSet(_))) {
+                        "save"
+                    } else {
+                        "clear"
+                    },
+                    &[
+                        ("slot", slot.to_string()),
+                        ("count", self.chat.spawned.len().to_string()),
+                    ],
+                )
             }
             Ok(Some(chat::Action::Kill(all))) => {
                 let eligible = |m: &astralia_core::domain::SpawnedMonster| {
@@ -7294,7 +7258,7 @@ impl World {
                 }
                 self.chat.spawned.retain(|m| !removed.contains(&m.entity_id));
                 killed = !removed.is_empty();
-                "true".into()
+                lang.render("kill", &[("count", removed.len().to_string())])
             }
             Ok(Some(chat::Action::Teleport { position, scene })) => {
                 let target_scene = scene.unwrap_or(self.scene_id);
@@ -7304,6 +7268,7 @@ impl World {
                     if let Some(m) = self.chat.append(true, text.to_owned()) {
                         messages.push(m);
                     }
+                    messages.extend(self.chat.append(false, coords("tp", target_scene, position)));
                     return Event::ChatTeleport {
                         scene: target_scene,
                         cross_scene,
@@ -7312,7 +7277,7 @@ impl World {
                         messages,
                     };
                 }
-                "".into()
+                lang.msg("unavailable")
             }
             Ok(Some(chat::Action::Warp {
                 scene,
@@ -7327,6 +7292,7 @@ impl World {
                     if let Some(m) = self.chat.append(true, text.to_owned()) {
                         messages.push(m);
                     }
+                    messages.extend(self.chat.append(false, coords("tp", scene, position)));
                     return Event::ChatTeleport {
                         scene,
                         cross_scene,
@@ -7335,96 +7301,76 @@ impl World {
                         messages,
                     };
                 }
-                "".into()
+                lang.msg("unavailable")
             }
             Ok(Some(chat::Action::Energy { enabled })) => {
                 if let Some(epoch) = self.mutation_epoch.checked_add(1) {
                     self.roster.energy_full = enabled;
                     self.mutation_epoch = epoch;
                     roster_changed = true;
-                    if enabled { "".into() } else { "".into() }
+                    lang.toggle("energy", enabled)
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::EnergyFull)) => {
                 out.push(Event::ElementalEnergyFilled);
-                "".into()
+                lang.msg("full")
             }
             Ok(Some(chat::Action::StaminaFull)) => {
                 self.stamina.fill(std::time::Instant::now());
                 out.push(Event::StaminaChanged {
                     current: self.stamina.current(),
                 });
-                "true".into()
+                lang.msg("refill")
             }
             Ok(Some(chat::Action::StaminaConsumption(enabled))) => {
                 self.stamina.set_consumption(enabled, std::time::Instant::now());
                 out.push(Event::StaminaChanged {
                     current: self.stamina.current(),
                 });
-                "true".into()
+                lang.toggle("stamina", enabled)
             }
             Ok(Some(chat::Action::SkillCooldown { enabled: true } | chat::Action::GodMode { enabled: true }))
                 if self.stygian.state.active =>
             {
-                "".into()
+                lang.msg("unavailable")
             }
             Ok(Some(chat::Action::SkillCooldown { enabled })) => {
                 if let Some(epoch) = self.mutation_epoch.checked_add(1) {
                     self.roster.skill_cooldown = enabled;
                     self.mutation_epoch = epoch;
                     roster_changed = true;
-                    if enabled { "".into() } else { "".into() }
+                    lang.toggle("cooldown", enabled)
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
             Ok(Some(chat::Action::Training(setting))) => {
-                if let Some(stage) = self.training_roster.as_mut() {
-                    if let astralia_core::command::TrainingSetting::Enemy(enabled) = setting {
-                        stage.enemy_lock = enabled;
-                        self.chat.godmode = enabled;
-                    }
+                if self.training_roster.is_some() {
                     out.push(Event::TrainingSettingChanged {
                         scene: self.scene_id(),
                         setting,
                     });
-                    "true".into()
+                    let astralia_core::command::TrainingSetting::Hud(enabled) = setting;
+                    lang.toggle("hud", enabled)
                 } else {
-                    "".into()
+                    lang.msg("unavailable")
                 }
             }
-            Ok(Some(chat::Action::GodMode { .. })) if self.training_roster.is_some() => "".into(),
+            Ok(Some(chat::Action::GodMode { .. })) if self.training_roster.is_some() => lang.msg("unavailable"),
             Ok(Some(chat::Action::GodMode { enabled })) => {
                 self.chat.godmode = enabled;
-                "true".into()
+                lang.toggle("god", enabled)
             }
-            Ok(Some(chat::Action::ReloadAppearance)) => {
-                let mut messages = Vec::with_capacity(2);
-                if let Some(message) = self.chat.append(true, text.to_owned()) {
-                    messages.push(message);
-                }
-                if let Some(message) = self.chat.append(false, "".into()) {
-                    messages.push(message);
-                }
-                let scene = astralia_protocol::resource::warp::scene(self.scene_id);
-                return Event::ChatTeleport {
-                    scene: self.scene_id,
-                    cross_scene: true,
-                    dungeon_id: scene.map_or(0, |row| row.dungeon_id),
-                    tags: scene.and_then(|row| (!row.special_tags.is_empty()).then(|| row.special_tags.to_vec())),
-                    messages,
-                };
-            }
+            Ok(Some(chat::Action::Help)) => astralia_core::replies::HELP.into(),
             Ok(Some(chat::Action::Spawn(rows))) => {
                 let mut handles = Vec::with_capacity(rows.len());
                 for row in &rows {
-                    if let Some(handle) = self.entities.insert(
-                        row.entity_id,
-                        row.position,
-                        crate::settings::current().spawn.rotation(),
-                    ) {
+                    if let Some(handle) =
+                        self.entities
+                            .insert(row.entity_id, row.position, crate::settings::current().spawn.rotation())
+                    {
                         handles.push(handle);
                     } else {
                         for handle in handles {
@@ -7433,7 +7379,7 @@ impl World {
                         return Event::ChatReply {
                             inventory_changed: false,
                             roster_changed: false,
-                            messages: self.chat.append(false, "".into()).into_iter().collect(),
+                            messages: self.chat.append(false, lang.msg("unavailable")).into_iter().collect(),
                             monsters: Vec::new(),
                             gadgets: Vec::new(),
                             removed: Vec::new(),
@@ -7442,7 +7388,24 @@ impl World {
                     }
                 }
                 self.chat.next_entity = rows.last().map_or(2, |r| r.entity_id + 1);
-                let message = String::new();
+                use astralia_core::command::{Parsed, Target};
+                let Ok(Parsed::Spawn(spec)) = parsed else {
+                    unreachable!()
+                };
+                let (key, id) = match spec.target {
+                    Target::Slot(slot) => ("load", u32::from(slot)),
+                    Target::Id(id) => ("spawn", id),
+                    Target::Random => ("random", 0),
+                };
+                let message = lang.render(
+                    key,
+                    &[
+                        ("id", id.to_string()),
+                        ("slot", id.to_string()),
+                        ("count", spec.count.to_string()),
+                        ("lv", spec.level.to_string()),
+                    ],
+                );
                 self.chat.spawned.extend_from_slice(&rows);
                 monsters = rows;
                 message
@@ -7451,13 +7414,12 @@ impl World {
         if self.stygian.state.active {
             self.enforce_stygian_rules();
         }
-        let response = if quiet_reply { "true".into() } else { response };
         let mut messages = Vec::with_capacity(2);
         if let Some(m) = self.chat.append(true, text.to_owned()) {
             messages.push(m);
         }
-        if let Some(m) = self.chat.append(false, response) {
-            messages.push(m);
+        for chunk in astralia_core::replies::chunks(&response) {
+            messages.extend(self.chat.append(false, chunk.to_owned()));
         }
         Event::ChatReply {
             inventory_changed,

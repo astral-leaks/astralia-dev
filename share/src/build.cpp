@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -331,9 +332,63 @@ static J read_json(const fs::path &p) {
     return j;
 }
 
+static fs::path latest_profile(const fs::path &root) {
+    std::pair<std::vector<std::uint32_t>, fs::path> best;
+    for (const auto &entry : fs::directory_iterator(root)) {
+        const auto &dir = entry.path();
+        if (!entry.is_directory() || !fs::is_regular_file(dir / "wire-profile.json") ||
+            !fs::is_regular_file(dir / "resources/bootstrap.json"))
+            continue;
+        std::ifstream input(dir / "manifest.json");
+        if (!input)
+            continue;
+        const auto manifest = J::parse(input, nullptr, false);
+        if (!manifest.is_object() || (manifest.contains("deployable") && manifest.at("deployable") != true) ||
+            !manifest.contains("client_build") || !manifest.at("client_build").is_string())
+            continue;
+        std::string_view build = manifest.at("client_build").get_ref<const std::string &>();
+        const auto first = build.find_first_of("0123456789");
+        if (first == build.npos)
+            continue;
+        build = build.substr(first, build.find_last_not_of(" \t\r\n") - first + 1);
+        std::vector<std::uint32_t> version;
+        for (;;) {
+            std::uint32_t part{};
+            const auto end = build.data() + build.size();
+            const auto [next, error] = std::from_chars(build.data(), end, part);
+            if (error != std::errc{})
+                break;
+            version.push_back(part);
+            if (next == end) {
+                best = std::max(best, std::make_pair(version, dir));
+                break;
+            }
+            if (*next != '.')
+                break;
+            build.remove_prefix(next - build.data() + 1);
+        }
+    }
+    if (best.second.empty())
+        throw std::runtime_error("");
+    return best.second;
+}
+
 static void cp(const fs::path &a, const fs::path &b) {
     fs::create_directories(b.parent_path());
     fs::copy_file(a, b, fs::copy_options::overwrite_existing);
+}
+
+static constexpr const char *command_guides[] = {"commands.en.md", "commands.ja.md", "commands.zh-CN.md"};
+
+static void install_guides(const fs::path &out) {
+    const auto dir = out / "md";
+    fs::remove_all(dir);
+    fs::create_directory(dir);
+    for (auto name : command_guides) {
+        const auto source = fs::path("share/md") / name;
+        release_crypto::require(fs::is_regular_file(fs::symlink_status(source)) && fs::file_size(source) > 0);
+        fs::copy_file(source, dir / name);
+    }
 }
 
 static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool snapshot, J &info) {
@@ -370,7 +425,7 @@ static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool sn
         return path.is_absolute() ? path : (fs::path("unique") / path).lexically_normal();
     };
 
-    fs::remove_all(out / "md");
+    install_guides(out);
     for (auto [cmd, mode] : {std::pair{"setup", "setup"},
                              {"start-game", "game"},
                              {"start-server", "server"},
@@ -398,15 +453,9 @@ static fs::path prepare_stage(const fs::path &out, const fs::path &base, bool sn
         k["path"] = "../keys/" + n;
     }
 
-    auto profile = src(cfg.at("protocol_profile").get<std::string>());
-    if (fs::is_regular_file(profile))
-        profile = profile.parent_path();
-    if (!fs::is_regular_file(profile / "resources/bootstrap.json") ||
-        !fs::is_regular_file(profile / "wire-profile.json")) {
-        throw std::runtime_error("");
-    }
+    const auto profile = latest_profile("profiles/generated");
     fs::remove_all(out / "protocol-profile");
-    cfg["protocol_profile"] = "../protocol-profile";
+    cfg.erase("protocol_profile");
     cfg.erase("protocol_catalog");
     cfg.erase("resources");
     cfg.erase("local_beyond_archives");
@@ -570,6 +619,8 @@ static void check_extract(const fs::path &archive, const fs::path &root, const H
     }
     auto extracted = inventory(root);
     require(extracted == expected);
+    for (auto name : command_guides)
+        require(extracted.at(std::string("md/") + name) == hash_file(fs::path("share/md") / name));
 
     extracted.erase("SHA256SUMS.txt");
     std::ifstream manifest(root / "SHA256SUMS.txt", std::ios::binary);

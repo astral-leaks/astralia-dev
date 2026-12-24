@@ -460,7 +460,7 @@ inline std::map<std::string, long long> serverInputs(const std::filesystem::path
     for (const auto &name :
          {(path_for("serverSource") + "/Cargo.toml"), (path_for("serverSource") + "/Cargo.lock"),
           (path_for("serverSource") + "/rust-toolchain.toml"), (path_for("cargoConfig") + "/config.toml"),
-          (path_for("cargoConfig") + "/config"), (path_for("driver") + "/astralia_build.hpp")})
+          (path_for("cargoConfig") + "/config")})
         add(root / name);
     for (const auto &crate : fs::directory_iterator(root / path_for("serverSource"))) {
         if (!fs::is_regular_file(crate.path() / "Cargo.toml"))
@@ -472,34 +472,32 @@ inline std::map<std::string, long long> serverInputs(const std::filesystem::path
                 if (file.path().filename() != ".DS_Store")
                     add(file.path());
     }
-    const auto lua = root / path_for("profiles") / "lua";
-    if (fs::is_directory(lua))
-        for (const auto& file : fs::directory_iterator(lua))
-            if (file.path().extension() == ".luac")
-                add(file.path());
     return inputs;
 }
 
 class ServerBuild {
     std::filesystem::path work_;
+    bool cached_;
 
   public:
-    explicit ServerBuild(const std::filesystem::path &root, bool dry_run = false) {
-        if (dry_run)
-            return;
-        work_ = temporary(root / path_for("output"), ".server-build-");
+    ServerBuild(const fs::path &target, std::string_view profile, bool dry_run = false)
+        : cached_(profile == "dev") {
+        if (cached_)
+            work_ = target;
+        else if (!dry_run)
+            work_ = temporary(target, ".server-build-");
     }
     ServerBuild(const ServerBuild &) = delete;
     ServerBuild &operator=(const ServerBuild &) = delete;
     ~ServerBuild() {
-        if (work_.empty())
+        if (cached_ || work_.empty())
             return;
         std::error_code ec;
         std::filesystem::remove_all(work_, ec);
     }
     std::map<std::string, std::string> environment() const {
         return {{"CARGO_BUILD_BUILD_DIR", work_.empty() ? "<tmp>" : work_.string()},
-                {"CARGO_INCREMENTAL", "0"},
+                {"CARGO_INCREMENTAL", cached_ ? "1" : "0"},
                 {"RUSTC_WRAPPER", ""},
                 {"RUSTC_WORKSPACE_WRAPPER", ""},
                 {"CCACHE_DISABLE", "1"}};

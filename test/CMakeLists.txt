@@ -34,6 +34,11 @@ if(EXISTS "${root}/commands/src/CMakeLists.txt")
 endif()
 
 if(NOT CMAKE_CROSSCOMPILING)
+    if(EXISTS "${root}/commands/src/startup.cpp")
+        program(startup_test startup.cpp)
+        target_sources(startup_test PRIVATE "${root}/commands/src/startup.cpp")
+        add_test(NAME startup COMMAND startup_test)
+    endif()
     find_path(NLOHMANN_INCLUDE_DIR nlohmann/json.hpp REQUIRED)
     program(mizuki_metadata_contracts_test client.cpp)
     target_compile_definitions(mizuki_metadata_contracts_test PRIVATE CHECK_METADATA)
@@ -52,7 +57,9 @@ if(NOT CMAKE_CROSSCOMPILING)
 
     if(EXISTS "${root}/server/Cargo.toml")
         find_program(cargo cargo REQUIRED)
-        foreach(name IN ITEMS dispatch persistence profile)
+        add_test(NAME language_restart COMMAND "${cargo}" test --locked -p astralia-server --lib -- language_restart
+                 WORKING_DIRECTORY "${root}/server")
+        foreach(name IN ITEMS dispatch persistence profile profile_selection chat_commands chat_slots chat_effects)
             add_test(NAME ${name} COMMAND "${cargo}" test --locked --test integration -- ${name} --exact
                      WORKING_DIRECTORY "${root}/server")
         endforeach()

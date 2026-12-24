@@ -2,7 +2,6 @@
   "game_bind": "127.0.0.1:32112",
   "sdk_bind": "127.0.0.1:32113",
   "database": "../unique/fresh.sqlite",
-  "protocol_profile": "../profiles/active",
   "signing_key": "../unique/keys/SigningKey.der",
   "client_keys": [{ "id": 5, "path": "../unique/client-keys/5_Pub.der" }],
   "dispatch_key": "../unique/keys/dispatchKey.bin",

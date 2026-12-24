@@ -25,6 +25,12 @@ async fn run() -> Result<(), Error> {
     #[cfg(feature = "protected-distribution")]
     astralia_core::distribution::install_resource_key(include_bytes!(env!("ASTRALIA_RESOURCE_KEY_FILE")))?;
     let config = Config::load(path)?;
+    #[cfg(feature = "protected-distribution")]
+    let config = {
+        let mut config = config;
+        config.protocol_profile = Some(path.parent().ok_or("")?.join("../protocol-profile"));
+        config
+    };
     #[cfg(not(feature = "protected-distribution"))]
     let config = {
         let mut config = config;
@@ -35,7 +41,7 @@ async fn run() -> Result<(), Error> {
             std::fs::create_dir_all(root.join("../profiles/generated"))?;
             return Ok(());
         }
-        config.protocol_profile = Some(settings::profile(root, config.protocol_profile.as_deref().ok_or("")?)?);
+        config.protocol_profile = Some(settings::resolve_profile(root, config.protocol_profile.as_deref())?);
         if config.client_keys.iter().any(|key| !key.path.is_file()) {
             return Err("".into());
         }

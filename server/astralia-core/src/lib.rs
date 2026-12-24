@@ -149,6 +149,7 @@ pub mod profile {
     }
 }
 
+pub mod replies;
 pub mod command {
     use crate::domain::ProtagonistElement;
     pub fn added_npc_ids() -> &'static [u32] {
@@ -275,7 +276,6 @@ pub mod command {
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum TrainingSetting {
         Hud(bool),
-        Enemy(bool),
     }
 
     #[derive(Debug, Clone, Copy, PartialEq)]
@@ -284,7 +284,6 @@ pub mod command {
         StaminaFull,
         StaminaConsumption(bool),
         NpcClear,
-        Player(u8),
         UidWatermark,
         Npc {
             index: usize,
@@ -309,25 +308,10 @@ pub mod command {
             main: u32,
             subs: [(u32, f32); 4],
         },
-        Video {
-            index: Option<u32>,
-        },
-        Cutscene {
-            id: u32,
-        },
-        Aq {
-            mode: u8,
-            finish: bool,
-        },
         Clear {
             kind: char,
         },
-        ReloadAppearance,
         Training(TrainingSetting),
-        OpenOrnament,
-        Ornament {
-            id: u32,
-        },
         GiveItem {
             id: u32,
             count: u32,
@@ -494,7 +478,7 @@ pub mod command {
             },
         ))
     }
-    fn artifact_flat(id: u32) -> bool {
+    pub fn artifact_flat(id: u32) -> bool {
         ["HP", "ATTACK", "DEFENSE", "ELEMENT_MASTERY"]
             .map(prop)
             .contains(&id)
@@ -685,43 +669,6 @@ pub mod command {
                 Parsed::ArtifactSet { set, main, subs }
             });
         }
-        if verb.eq_ignore_ascii_case("cutscene") || verb.eq_ignore_ascii_case("video") {
-            let video = verb.eq_ignore_ascii_case("video");
-            let value = match words.next() {
-                Some(value) => value,
-                None if verb.eq_ignore_ascii_case("video") => "openingsequence_girl",
-                None => return Err(HELP),
-            };
-            if words.next().is_some() {
-                return Err(HELP);
-            }
-            if video && value.eq_ignore_ascii_case("openingsequence_girl") {
-                return Ok(Parsed::Video { index: None });
-            }
-            let id = value.parse::<u32>().ok().filter(|id| *id > 0).ok_or(HELP)?;
-            return Ok(if video {
-                Parsed::Video { index: Some(id) }
-            } else {
-                Parsed::Cutscene { id }
-            });
-        }
-        if verb.eq_ignore_ascii_case("aq") {
-            let mode = words
-                .next()
-                .and_then(|v| v.parse::<u8>().ok())
-                .ok_or(HELP)?;
-            let option = words.next();
-            if words.next().is_some() {
-                return Err(HELP);
-            }
-            let finish = match (mode, option) {
-                (4 | 5 | 6 | 12 | 13 | 123, None) => false,
-                (6, Some(v)) if v.eq_ignore_ascii_case("fn") => true,
-                (12, Some(v)) if v.eq_ignore_ascii_case("off") => true,
-                _ => return Err(HELP),
-            };
-            return Ok(Parsed::Aq { mode, finish });
-        }
         if verb.eq_ignore_ascii_case("cl") {
             return match (words.next(), words.next()) {
                 (Some(kind), None)
@@ -734,13 +681,6 @@ pub mod command {
                     })
                 }
                 _ => Err(HELP),
-            };
-        }
-        if verb.eq_ignore_ascii_case("rel") {
-            return if words.next().is_none() {
-                Ok(Parsed::ReloadAppearance)
-            } else {
-                Err(HELP)
             };
         }
         if verb.eq_ignore_ascii_case("st") {
@@ -800,48 +740,9 @@ pub mod command {
                 Err(HELP)
             };
         }
-        if verb.eq_ignore_ascii_case("player") {
-            let preset = words
-                .next()
-                .and_then(|s| s.parse::<u8>().ok())
-                .filter(|v| (1..=4).contains(v))
-                .ok_or(HELP)?;
-            return if words.next().is_none() {
-                Ok(Parsed::Player(preset))
-            } else {
-                Err(HELP)
-            };
-        }
         if verb.eq_ignore_ascii_case("uid") {
             let _ = parse_uid_watermark(text)?;
             return Ok(Parsed::UidWatermark);
-        }
-        if verb.eq_ignore_ascii_case("ornament") {
-            let ornament = &crate::profile::current().ornament;
-            let id = match words.next().ok_or(HELP)? {
-                "off" => ornament.normal,
-                "on" => ornament.special,
-                raw => raw
-                    .parse()
-                    .ok()
-                    .filter(|&id| ornament.contains(id))
-                    .ok_or(HELP)?,
-            };
-            return if words.next().is_none() {
-                Ok(Parsed::Ornament { id })
-            } else {
-                Err(HELP)
-            };
-        }
-        if verb.eq_ignore_ascii_case("open") {
-            return if words.next().and_then(|v| v.parse::<u32>().ok())
-                == Some(crate::profile::current().ornament.item)
-                && words.next().is_none()
-            {
-                Ok(Parsed::OpenOrnament)
-            } else {
-                Err(HELP)
-            };
         }
         if verb.eq_ignore_ascii_case("spam") {
             return if words.next().is_none() {
@@ -1109,24 +1010,11 @@ pub mod command {
             return Ok(Parsed::Help);
         }
         if verb.eq_ignore_ascii_case("dps") {
-            let first = words.next().ok_or(HELP)?;
-            let enemy = first.eq_ignore_ascii_case("enemy");
-            let value = if enemy {
-                words.next().ok_or(HELP)?
-            } else {
-                first
-            };
-            if words.next().is_some()
-                || !(value.eq_ignore_ascii_case("on") || value.eq_ignore_ascii_case("off"))
-            {
+            let value = words.next().ok_or(HELP)?;
+            if words.next().is_some() || !["on","off"].iter().any(|v|value.eq_ignore_ascii_case(v)) {
                 return Err(HELP);
             }
-            let enabled = value.eq_ignore_ascii_case("on");
-            return Ok(Parsed::Training(if enemy {
-                TrainingSetting::Enemy(enabled)
-            } else {
-                TrainingSetting::Hud(enabled)
-            }));
+            return Ok(Parsed::Training(TrainingSetting::Hud(value.eq_ignore_ascii_case("on"))));
         }
         if verb.eq_ignore_ascii_case("god") {
             return match (words.next(), words.next()) {
@@ -2263,7 +2151,7 @@ pub mod domain {
             (key & Self::EQUIPMENT_BIT != 0).then_some(key & !Self::EQUIPMENT_BIT)
         }
     }
-    pub const CHAT_BOT_NAME: &str = "";
+    pub const CHAT_BOT_NAME: &str = "astralia";
     pub const CHAT_BOT_SIGNATURE: &str = "";
     #[derive(Debug, Clone, Copy, PartialEq)]
     pub struct TransferPoint {
@@ -3724,6 +3612,7 @@ pub mod domain {
             quest: u32,
         },
         ChatSend {
+            language: crate::replies::Language,
             sequence: u32,
             text: String,
         },
@@ -4313,20 +4202,13 @@ pub mod domain {
             sequence: u32,
         },
         ChatContact,
-        Cutscene {
-            id: u32,
-        },
         NpcSpawn {
             entity: u32,
             npc_id: u32,
             position: Vec3,
         },
         NpcClear,
-        PlayerPreset(u8),
         UidWatermark(Option<String>),
-        Video {
-            index: Option<u32>,
-        },
         MapStateRequested {
             scene: u32,
             belong_uid: u32,

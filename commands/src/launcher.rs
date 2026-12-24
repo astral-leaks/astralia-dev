@@ -598,6 +598,21 @@ mod app {
         out
     }
 
+    #[cfg(target_os = "macos")]
+    fn sha256_file(path: &Path) -> LResult<String> {
+        use std::os::fd::AsRawFd;
+        unsafe extern "C" {
+            fn startup_digest(fd: i32, digest: *mut u8) -> i32;
+        }
+        let file = File::open(path).map_err(|_| 76)?;
+        let mut digest = [0u8; 32];
+        if unsafe { startup_digest(file.as_raw_fd(), digest.as_mut_ptr()) } != 1 {
+            return Err(76);
+        }
+        Ok(hex_encode(&digest))
+    }
+
+    #[cfg(not(target_os = "macos"))]
     fn sha256_file(path: &Path) -> LResult<String> {
         let mut file = File::open(path).map_err(|_| 76)?;
         let mut hasher = Sha256::new();
@@ -823,33 +838,37 @@ mod app {
             .unwrap_or_else(|| root.join("config/config.json"))
     }
 
-    fn server_settings(path: &Path) -> LResult<Value> {
-        let mut value = read_json_file(path, 16)?;
+    fn server_settings(path: &Path) -> LResult<(Value, PathBuf)> {
+        let value = read_json_file(path, 16)?;
         let base = path.parent().ok_or(16)?;
-        let configured = base.join(value["protocol_profile"].as_str().ok_or(16)?);
-        let profile = super::settings::profile(base, &configured).map_err(|e| {
+        let configured = value["protocol_profile"].as_str().map(|p| base.join(p));
+        let profile = super::settings::resolve_profile(base, configured.as_deref()).map_err(|e| {
             if e.kind() == std::io::ErrorKind::InvalidInput { 18 } else { 17 }
         })?;
-        if profile != configured {
-            value["protocol_profile"] = Value::String(normalize_path(&profile).to_str().ok_or(17)?.to_owned());
+        let wire = if profile.is_dir() { profile.join("wire-profile.json") } else { profile };
+        Ok((value, wire))
+    }
+
+    fn profile_version(path: &Path) -> Option<std::ffi::CString> {
+        let wire = read_json_file(path, 17).ok()?;
+        let build = wire["client_build"].as_str()?.trim();
+        if build.is_empty() || build.chars().any(char::is_control) {
+            return None;
         }
-        Ok(value)
+        std::ffi::CString::new(build).ok()
     }
 
     fn check_server(root: &Path) -> LResult<()> {
         let path = standalone_path(root);
-        let config = server_settings(&path)?;
+        let (config, wire) = server_settings(&path)?;
         for name in ["game_bind", "sdk_bind"] {
             let addr = config[name].as_str().ok_or(16)?.parse::<SocketAddr>().map_err(|_| 16)?;
             if !addr.ip().is_loopback() || addr.port() == 0 {
                 return Err(16);
             }
         }
-        let profile = configured_path(&path, config["protocol_profile"].as_str().ok_or(16)?);
-        let dir = if profile.is_dir() { &profile } else { profile.parent().ok_or(17)? };
-        if !profile.exists() || !dir.join("resources/bootstrap.json").is_file()
-            || (profile.is_dir() && !profile.join("wire-profile.json").is_file())
-        {
+        let dir = wire.parent().ok_or(17)?;
+        if !wire.is_file() || !dir.join("resources/bootstrap.json").is_file() {
             return Err(17);
         }
         let keys = config["client_keys"].as_array().ok_or(16)?;
@@ -1543,7 +1562,7 @@ mod app {
         }
     }
 
-    fn server_runtime_inputs(config_path: &Path, config: &Value) -> LResult<Value> {
+    fn server_runtime_inputs(config_path: &Path, config: &Value, wire: &Path) -> LResult<Value> {
         let mut files = Map::new();
         let mut add = |path: &Path| -> LResult<()> {
             if path.is_file() {
@@ -1559,18 +1578,9 @@ mod app {
                 add(&parent.join(rel))?;
             }
         }
-        if let Some(rel) = config.get("protocol_profile").and_then(Value::as_str) {
-            let profile = parent.join(rel);
-            let dir = if profile.is_dir() {
-                profile.clone()
-            } else {
-                profile.parent().unwrap_or_else(|| Path::new("")).to_path_buf()
-            };
-            if profile.is_dir() {
-                add(&dir.join("wire-profile.json"))?;
-            } else {
-                add(&profile)?;
-            }
+        {
+            let dir = wire.parent().ok_or(17)?;
+            add(wire)?;
             add(&dir.join("packet-catalog.json"))?;
             add(&dir.join("manifest.json"))?;
             add(&dir.join("world-placements.json"))?;
@@ -1645,15 +1655,12 @@ mod app {
         };
         let server_src = path_for(paths, "serverSource", "server");
         let cargo_cfg = path_for(paths, "cargoConfig", ".cargo");
-        let driver = path_for(paths, "driver", "commands/src");
-        let profiles = path_for(paths, "profiles", "update");
         for name in [
             format!("{server_src}/Cargo.toml"),
             format!("{server_src}/Cargo.lock"),
             format!("{server_src}/rust-toolchain.toml"),
             format!("{cargo_cfg}/config.toml"),
             format!("{cargo_cfg}/config"),
-            format!("{driver}/astralia_build.hpp"),
         ] {
             add(&root.join(name));
         }
@@ -1677,38 +1684,7 @@ mod app {
                 }
             }
         }
-        if let Ok(entries) = fs::read_dir(root.join(profiles).join("lua")) {
-            for file in entries.flatten() {
-                if file.path().extension() == Some(OsStr::new("luac")) {
-                    add(&file.path());
-                }
-            }
-        }
         Value::Object(inputs)
-    }
-
-    fn run_cargo(
-        root: &Path,
-        arguments: &[&str],
-        environment: &[(&str, &str)],
-    ) -> LResult<()> {
-        let target = root.join("target");
-        let mut cmd = Command::new("cargo");
-        cmd.current_dir(root.join("server"))
-            .args(arguments)
-            .arg("--target-dir")
-            .arg(&target)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        for (k, v) in environment {
-            cmd.env(k, v);
-        }
-        let status = cmd.status().map_err(|_| 41)?;
-        if !status.success() {
-            return Err(41);
-        }
-        Ok(())
     }
 
     fn prune_target(root: &Path, include_release: bool) -> LResult<()> {
@@ -1733,18 +1709,17 @@ mod app {
             if !dir.is_dir() {
                 continue;
             }
-            run_cargo(
-                root,
-                &[
-                    "clean",
-                    "--locked",
-                    "--profile",
-                    profile,
-                    "--config",
-                    "build.build-dir=\"target\"",
-                ],
-                &[],
-            )?;
+            let status = Command::new("cargo")
+                .current_dir(root.join("server"))
+                .args(["clean", "--locked", "--profile", profile, "--target-dir"])
+                .arg(&target)
+                .env("CARGO_BUILD_BUILD_DIR", &target)
+                .stdin(Stdio::null())
+                .status()
+                .map_err(|_| 41)?;
+            if !status.success() {
+                return Err(41);
+            }
         }
         Ok(())
     }
@@ -1760,19 +1735,13 @@ mod app {
         }
     }
 
-    fn create_temp_dir(parent: &Path, prefix: &str) -> LResult<PathBuf> {
-        fs::create_dir_all(parent).map_err(|_| 42)?;
-        let base = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        for i in 0..100u128 {
-            let dir = parent.join(format!("{prefix}{}", base.wrapping_add(i)));
-            if fs::create_dir(&dir).is_ok() {
-                return Ok(dir);
-            }
-        }
-        Err(42)
+    unsafe extern "C" {
+        fn startup_build(root: *const std::ffi::c_void) -> i32;
+        fn startup_stage(name: *const std::ffi::c_char, result: i32, profile: *const std::ffi::c_char);
+    }
+
+    fn stage(name: &std::ffi::CStr) {
+        unsafe { startup_stage(name.as_ptr(), -1, std::ptr::null()) };
     }
 
     fn build_local_server(
@@ -1791,29 +1760,25 @@ mod app {
         {
             return Ok(());
         }
-        let work = create_temp_dir(
-            &root.join(path_for(paths, "output", "target")),
-            ".server-build-",
-        )?;
-        let work_str = work.to_string_lossy().into_owned();
-        let build_result = run_cargo(
-            root,
-            &["build", "--locked", "-p", "astralia-server", "--bin", "astralia-server"],
-            &[
-                ("CARGO_BUILD_BUILD_DIR", &work_str),
-                ("CARGO_INCREMENTAL", "0"),
-                ("RUSTC_WRAPPER", ""),
-                ("RUSTC_WORKSPACE_WRAPPER", ""),
-                ("CCACHE_DISABLE", "1"),
-            ],
-        );
-        let _ = fs::remove_dir_all(&work);
-        build_result?;
+        stage(c"cargo");
+        #[cfg(unix)]
+        let directory = {
+            use std::os::unix::ffi::OsStrExt;
+            std::ffi::CString::new(root.as_os_str().as_bytes()).map_err(|_| 41)?
+        };
+        #[cfg(windows)]
+        let directory = wide_path(root);
+        if unsafe { startup_build(directory.as_ptr().cast()) } != 0 {
+            return Err(41);
+        }
         if !is_executable_file(&artifact) {
             return Err(42);
         }
         if inputs != server_inputs(root, paths) {
             return Err(42);
+        }
+        if is_executable_file(&binary) && sha256_file(&artifact)? == sha256_file(&binary)? {
+            return save_json_atomic(&stamp, &inputs, 43);
         }
         if let Some(parent) = binary.parent() {
             fs::create_dir_all(parent).map_err(|_| 43)?;
@@ -1860,9 +1825,10 @@ mod app {
         root: &Path,
         paths: &BTreeMap<String, String>,
         preferred_dispatch: &str,
+        config_path: &Path,
+        server: &Value,
+        wire: &Path,
     ) -> LResult<String> {
-        let config_path = server_path(root);
-        let server = server_settings(&config_path)?;
         let bind = server.get("sdk_bind").and_then(Value::as_str).ok_or(16)?;
         if preferred_dispatch != format!("http://{bind}") {
             return Err(16);
@@ -1876,13 +1842,14 @@ mod app {
         let exe = server_exe_name();
         let binary = root.join("target/local-server").join(exe);
         let record_path = root.join("target/staging-server-build.json");
+        stage(c"server");
         build_local_server(root, paths, false)?;
         if !is_executable_file(&binary) {
             return Err(44);
         }
         let record = read_json_file(&record_path, 44).unwrap_or(Value::Null);
         let digest = sha256_file(&binary)?;
-        let runtime_inputs = server_runtime_inputs(&config_path, &server)?;
+        let runtime_inputs = server_runtime_inputs(config_path, server, wire)?;
         let dispatch_prefix = &preferred_dispatch[..preferred_dispatch.rfind(':').ok_or(16)? + 1];
         let recorded_port = record
             .get("sdk_port")
@@ -1890,7 +1857,8 @@ mod app {
             .and_then(parse_valid_port)
             .unwrap_or(preferred_port);
 
-        for candidate in [recorded_port, preferred_port] {
+        let fallback = (preferred_port != recorded_port).then_some(preferred_port);
+        for candidate in std::iter::once(recorded_port).chain(fallback) {
             let pid = sdk_listener(candidate)?;
             if pid == 0 {
                 continue;
@@ -1922,6 +1890,7 @@ mod app {
                 && running_server_matches(pid, &binary)?
                 && sdk_ready(host, candidate)
             {
+                stage(c"server.cache");
                 return Ok(format!("{dispatch_prefix}{candidate}"));
             }
             if same_process(pid, info) && !stop_process(pid, true) {
@@ -1937,6 +1906,7 @@ mod app {
             break;
         }
 
+        stage(c"server.start");
         for _ in 0..5 {
             let port = match available_sdk_port(host, preferred_port)? {
                 Some(p) => p,
@@ -1966,7 +1936,7 @@ mod app {
                 temp_config = Some(p.clone());
                 p
             } else {
-                config_path.clone()
+                config_path.to_owned()
             };
 
             let mut cmd = Command::new(&binary);
@@ -2014,8 +1984,8 @@ mod app {
                 }
                 if sdk_ready(host, port) && sdk_listener(port)? == pid {
                     let info = process_identity(pid).ok_or(48)?;
-                    let latest = server_settings(&config_path)?;
-                    if runtime_inputs != server_runtime_inputs(&config_path, &latest)? {
+                    let (latest, latest_wire) = server_settings(config_path)?;
+                    if runtime_inputs != server_runtime_inputs(config_path, &latest, &latest_wire)? {
                         if let Some(ref tp) = temp_config {
                             let _ = fs::remove_file(tp);
                         }
@@ -2906,6 +2876,7 @@ mod app {
     }
 
     fn finish_launch(target: &Path, staged_target: &Path) -> LResult<()> {
+        stage(c"client.pid");
         let started = Instant::now();
         for remaining in (1..=10).rev() {
             let wake = started + Duration::from_secs(11 - remaining);
@@ -2931,7 +2902,7 @@ mod app {
         }
     }
 
-    fn run(args: &[String]) -> LResult<()> {
+    fn run(args: &[String], version: &mut Option<std::ffi::CString>) -> LResult<()> {
         if args.len() < 2 {
             return Err(10);
         }
@@ -3096,16 +3067,20 @@ mod app {
             }
         }
 
-        let preferred_dispatch = match config.get("dispatch") {
-            Some(value) => value.as_str().ok_or(13)?.to_owned(),
-            None => {
-                let server = read_json_file(&server_path(&root), 16)?;
-                format!("http://{}", server["sdk_bind"].as_str().ok_or(16)?)
-            }
+        let server_config_path = server_path(&root);
+        let mut start_server = || -> LResult<_> {
+            let (server, wire) = server_settings(&server_config_path)?;
+            let preferred = match config.get("dispatch") {
+                Some(value) => value.as_str().ok_or(13)?.to_owned(),
+                None => format!("http://{}", server["sdk_bind"].as_str().ok_or(16)?),
+            };
+            let dispatch = ensure_server(&root, &paths, &preferred, &server_config_path, &server, &wire)?;
+            *version = profile_version(&wire);
+            Ok((dispatch, server, wire))
         };
 
         if option == "--server-only" {
-            let _ = ensure_server(&root, &paths, &preferred_dispatch)?;
+            start_server()?;
             return Ok(());
         }
 
@@ -3124,6 +3099,7 @@ mod app {
             }
         }
 
+        stage(c"assets");
         fs::create_dir_all(&launch).map_err(|_| 55)?;
         for file in [
             executable_name.as_str(),
@@ -3275,7 +3251,8 @@ mod app {
         }
         fs::copy(&adapter, data.join("Plugins/Astrolabe.dll")).map_err(|_| 55)?;
 
-        let dispatch = ensure_server(&root, &paths, &preferred_dispatch)?;
+        let (dispatch, server_config, wire) = start_server()?;
+        stage(c"session");
 
         let login_config_path = root.join("config/auto-login.json");
         let login_config = if login_config_path.exists() {
@@ -3293,8 +3270,6 @@ mod app {
             .and_then(Value::as_u64)
             .unwrap_or(0) as u32;
 
-        let server_config_path = server_path(&root);
-        let server_config = server_settings(&server_config_path)?;
         let login_database = if local_login {
             Some(configured_path(
                 &server_config_path,
@@ -3307,13 +3282,7 @@ mod app {
             None
         };
 
-        if let Some(rel) = server_config.get("protocol_profile").and_then(Value::as_str) {
-            let profile = configured_path(&server_config_path, rel);
-            let dir = if profile.is_dir() {
-                profile
-            } else {
-                profile.parent().unwrap_or_else(|| Path::new("")).to_path_buf()
-            };
+        if let Some(dir) = wire.parent() {
             let ids = dir.join("resources/boss-presentation-ids.txt");
             if ids.is_file() && fs::metadata(&ids).map(|m| m.len() > 0).unwrap_or(false) {
                 let abs_ids = canonical_or_normalized(&ids);
@@ -3325,6 +3294,7 @@ mod app {
 
         #[cfg(target_os = "macos")]
         {
+            stage(c"wine");
             configure_wine(&wine, &prefix);
             if local_login {
                 mark_local_bags_read(&root, Some(&wine), &name)?;
@@ -3372,6 +3342,7 @@ mod app {
             None
         };
 
+        stage(c"client");
         let launcher_exe = env::current_exe().map_err(|_| 72)?;
         let extra_start = if explicit_local_login || first_arg == "--compat-mhyp" {
             3
@@ -3548,10 +3519,17 @@ mod app {
             let owner = args[3].parse::<u32>().unwrap_or(0);
             return sample_side_button(Path::new(&args[2]), owner);
         }
-        match run(&args) {
-            Ok(()) => 0,
-            Err(code) => code,
+        let visible = !matches!(args.get(2).map(String::as_str), Some("--check" | "--check-server"));
+        if visible {
+            stage(c"launcher");
         }
+        let mut version = None;
+        let result = run(&args, &mut version).err().unwrap_or(0);
+        if visible {
+            let profile = version.as_ref().map_or(std::ptr::null(), |s| s.as_ptr());
+            unsafe { startup_stage(c"launcher".as_ptr(), result, profile) };
+        }
+        result
     }
 }
 

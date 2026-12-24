@@ -1232,7 +1232,6 @@ inline constexpr unsigned ids[] = {
 84622032u,
 84623031u,
 84623032u,
-
 };
 inline bool eligible_in(unsigned id, bool placement_present, const std::vector<unsigned> &extra_ids,
                         const std::vector<unsigned> &profile = {}) {

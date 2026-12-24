@@ -1,0 +1,61 @@
+hp	team HP restored to 100%	チームのHPを全回復しました。	队伍生命值已恢复至 100%
+half	team HP set to 50%	チームのHPを50%に設定しました	队伍生命值已设为 50%
+spawn	spawned enemy {id} (Lv.{lv}, x{count})	敵 {id} を出現させました（Lv.{lv} ×{count}）	已生成敌人 {id}（Lv.{lv} ×{count}）
+random	spawned random enemies (Lv.{lv}, x{count})	ランダムな敵を出現させました（Lv.{lv} ×{count}）	已生成随机敌人（Lv.{lv} ×{count}）
+save	saved {count} active enemies to preset slot {slot}	現在の敵（{count}体）を枠 {slot} に保存しました	已将当前 {count} 个敌人保存至预设槽 {slot}
+load	loaded preset {slot} (Lv.{lv}, x{count} sets)	保存枠 {slot} を展開しました（Lv.{lv} ×{count}組）	已加载预设槽 {slot}（Lv.{lv} ×{count} 组）
+clear	cleared preset slot {slot}.	保存枠 {slot} を削除しました	已清空预设槽 {slot}
+lock	locked {element} aura on the nearest enemy	最寄りの敵に {element} 元素を固定しました	已为最近的敌人锁定 {element} 元素附着
+unlock	cleared all elemental aura locks	すべての元素固定を解除しました	已解除所有元素附着锁定
+npc	spawned NPC #{index}	NPC #{index} を出現させました	已生成 NPC #{index}
+npcs	spawned all custom NPCs ({count})	追加NPCを全員出現させました（{count}人）	已生成全部自定义 NPC（共 {count} 个）
+npc_clear	removed all spawned NPCs	出現させたNPCをすべて消去しました	已清除所有通过指令生成的 NPC
+main	updated {part} main stat to {stat}	{part} のメインステータスを {stat} に変更しました	已将 {part} 的主词条修改为 {stat}
+sub	updated {part} substat {stat} to {val} (approx.)	{part} のサブステータス {stat} を {val} 付近に調整しました	已将 {part} 的副词条 {stat} 调整为约 {val}
+piece	created {part} from set {set_id}	セット {set_id} の {part} を生成しました	已生成套装 {set_id} 的 {part}
+set	equipped full artifact set {set_id}	セット {set_id} の聖遺物一式を設定しました	已配置整套圣遗物 {set_id}
+cl_c	cleared all characters except the active one. Parties reset.	操作キャラ以外の所持を解除し、編成をリセットしました	已清除当前角色以外的所有角色，队伍配置已重置
+cl_w	cleared weapons except the active character's equipped one	操作キャラの装備武器以外を整理・解除しました	已清理当前角色装备武器以外的所有武器
+cl_a	cleared bulk artifacts and unequipped inactive characters' artifacts	聖遺物の一括所持を解除し、操作キャラ以外の装備を外しました	已清除批量圣遗物并卸下非当前角色的圣遗物
+cl_i	cleared materials/ores and reset ornament to normal	素材・鉱石をクリアし、装飾を通常状態に戻しました	已清空材料与矿石，并将装饰恢复为常规状态
+uid	display UID changed to {uid}	UID表示を {uid} に変更しました	UID 显示已更改为 {uid}
+reset	display UID reset to default	UID表示を既定値に戻しました。	UID 显示已恢复默认
+screen	requested aspect ratio change: {ratio}	画面比率の変更をリクエストしました（{ratio}）	已请求切换画面比例至 {ratio}
+quest	quest replay: {status} (ID: {id})	任務リプレイ状態：{status}（ID: {id}）	任务回放状态：{status}（ID: {id}）
+start	started quest replay {id}	任務 {id} のリプレイを開始しました	已开始任务 {id} 回放
+subquest	started sub-quest replay {id}	サブ任務 {id} からリプレイを開始しました	已从子任务 {id} 开始回放
+talk	dialogue trigger requested	会話の開始をリクエストしました	已请求触发对话
+next	requested to skip the current step	現在のステップのスキップをリクエストしました	已请求跳过当前步骤
+stop	quest replay stopped. Saved state restored	リプレイを停止し、保存済み状態を復元しました	已停止任务回放并恢复存档状态
+item	added item {id} x{count}	アイテム {id} ×{count} を付与しました	已发放物品 {id} ×{count}
+items	maxed out all materials	対象素材を一括付与しました	已发放全部材料
+artifacts	added all artifacts	聖遺物を一括付与しました	已发放全部圣遗物
+weapon	added weapon {id} (R{ref}, Lv.{lv}, x{count})	武器 {id} を付与しました（精錬{ref} / Lv.{lv} ×{count}）	已发放武器 {id}（精炼{ref} / Lv.{lv} ×{count}）
+weapons	added all weapons (R{ref})	全武器を一括付与しました（精錬{ref}）	已发放全部武器（精炼{ref}）
+max	unlocked and maxed all characters (C6)	全キャラを最大育成・6凸にしました	已解锁并将全部角色设为满级满命
+all	unlocked all characters at C{n}	全キャラを {n}凸 に設定しました	已将全部角色设为 {n} 命
+team	set current party constellations to C{n}	現チームの凸数を {n}凸 に設定しました	已将当前队伍角色设为 {n} 命
+active	set active character to C{n}	操作キャラを {n}凸 に設定しました	已将当前角色设为 {n} 命
+god	god mode: {ON/OFF}	無敵モード：{オン/オフ}	无敌模式：{已开启/已关闭}
+kill	eliminated {count} enemy/enemies	対象の敵（{count}体）を倒しました	已击杀 {count} 个目标敌人
+full	energy refilled	元素エネルギーを満タンにしました	元素能量已充满
+energy	infinite energy: {ON/OFF}	エネルギー満タン維持：{オン/オフ}	无限能量：{已开启/已关闭}
+refill	stamina refilled	スタミナを全回復しました	体力已回满
+stamina	stamina consumption: {ON/OFF}	スタミナ消費：{有効/無効}	体力消耗：{已开启/已关闭}
+cooldown	skill cooldown: {ON/OFF}	スキルCT：{有効/無効}	技能冷却：{已开启/已关闭}
+hud	DPS meter: {ON/OFF}	DPS表示：{オン/オフ}	DPS 显示：{已开启/已关闭}
+status	stat overrides updated: {summary}	ステータス上書きを適用しました：{summary}	面板覆盖已生效：{summary}
+unset	cleared all stat overrides	ステータス上書きを解除しました	已清除面板属性覆盖
+pos	scene {scene} | Pos: {x}, {y}, {z} | Active: {avatar}	シーン {scene} | 座標: {x}, {y}, {z} | 操作: {avatar}	场景 {scene} | 坐标: {x}, {y}, {z} | 角色: {avatar}
+tp	teleported to Scene {scene} ({x}, {y}, {z})	シーン {scene}（{x}, {y}, {z}）へ移動しました	已传送至场景 {scene}（{x}, {y}, {z}）
+syntax	invalid syntax. Usage: {usage}	書式が正しくありません例：{usage}	指令格式错误，用法：{usage}
+disabled	this command is not enabled in chat yet	このコマンドは現在チャットから実行できません	该指令暂未在聊天中启用。
+length	command exceeds the 1,000-byte limit	コマンドが長すぎます（上限1,000バイト）	指令过长（上限 1,000 字节）
+range	value out of range ({min}–{max})	値が範囲外です（{min}〜{max}）	数值超出范围（{min}–{max}）
+limit	spawn limit reached (max 300 active enemies)	敵の出現上限（300体）に達しています	已达到敌人数量上限（最多 300 个）
+empty	preset slot {slot} is empty	保存枠 {slot} にはデータがありません。	预设槽 {slot} 为空
+invalid	invalid UID (max 200 bytes, no control chars)	無効なUIDです（200バイト以内、制御文字不可）	UID 无效（限 200 字节内，不可含控制字符）
+unavailable	feature unavailable in the current server setup	現在のサーバー設定ではこの機能を利用できません	当前服务器配置不支持此功能
+current	current language: English (en). usage: /lan <en|jp|cn>	現在の言語：日本語（jp）変更：/lan <en|jp|cn>	当前语言：中文（cn）用法：/lan <en|jp|cn>
+same	language is already set to English.	すでに日本語に設定されています	当前已是中文
+unsupported	unsupported language {arg}. Available: en, jp, cn	未対応の言語 {arg} です。対応：en / jp / cn	不支持的语言 {arg}。可用选项：en、jp、cn

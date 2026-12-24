@@ -2,36 +2,32 @@ use std::fs;
 use std::io::{ErrorKind, Result};
 use std::path::{Path, PathBuf};
 
+#[path = "../../astralia-combat/src/generated.rs"]
+mod generated;
+
+pub fn resolve_profile(base: &Path, configured: Option<&Path>) -> Result<PathBuf> {
+    match configured {
+        Some(path) => profile(base, path),
+        None => generated::latest(&base.join("../profiles/generated")),
+    }
+}
+
 pub fn profile(base: &Path, configured: &Path) -> Result<PathBuf> {
     let profiles = base.join("../profiles");
-    if configured != profiles.join("active") {
+    let generated = profiles.join("generated");
+    let same_parent = |dir: &Path| {
+        configured.parent().is_some_and(|parent| {
+            parent == dir || matches!((fs::canonicalize(parent), fs::canonicalize(dir)), (Ok(a), Ok(b)) if a == b)
+        })
+    };
+    if configured.file_name().is_some_and(|name| name == "active") && same_parent(&profiles) {
+        match fs::symlink_metadata(configured) {
+            Ok(_) => return Ok(configured.to_owned()),
+            Err(e) if e.kind() == ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    } else if !same_parent(&generated) || configured.is_file() {
         return Ok(configured.to_owned());
     }
-    match fs::symlink_metadata(configured) {
-        Ok(_) => return Ok(configured.to_owned()),
-        Err(e) if e.kind() == ErrorKind::NotFound => {}
-        Err(e) => return Err(e),
-    }
-    let mut selected = None;
-    for entry in fs::read_dir(profiles.join("generated"))? {
-        let dir = entry?.path();
-        if !dir.join("wire-profile.json").is_file() || !dir.join("resources/bootstrap.json").is_file() {
-            continue;
-        }
-        let Ok(bytes) = fs::read(dir.join("manifest.json")) else {
-            continue;
-        };
-        let Ok(manifest) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
-            continue;
-        };
-        if manifest.get("deployable").is_some_and(|v| v.as_bool() != Some(true))
-            || manifest["client_build"].as_str().is_none_or(|v| v.trim().is_empty())
-        {
-            continue;
-        }
-        if selected.replace(dir).is_some() {
-            return Err(ErrorKind::InvalidInput.into());
-        }
-    }
-    selected.ok_or_else(|| ErrorKind::NotFound.into())
+    generated::latest(&generated)
 }

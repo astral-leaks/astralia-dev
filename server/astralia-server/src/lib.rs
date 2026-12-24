@@ -621,7 +621,7 @@ pub mod watermark {
         fn default() -> Self {
             Self {
                 enabled: true,
-                text: String::new(),
+                text: astralia_core::domain::CHAT_BOT_NAME.into(),
                 color: "#FFFFFF".into(),
                 gradient_to: "#6032a8".into(),
                 cmd_id: 0,
@@ -2031,17 +2031,6 @@ mod npc {
             Err(_) => None,
         }
     }
-    pub(crate) fn player_name(preset: u8) -> &'static str {
-        match preset {
-            2 => "Player 2",
-            3 => "Player 3",
-            4 => "Player 4",
-            _ => "Player",
-        }
-    }
-    pub(crate) fn wire_player_payload(preset: u8) -> Result<Vec<u8>, FrameError> {
-        wire_uid_payload(&player_watermark(preset)?)
-    }
     pub(crate) fn wire_uid_payload(options: &crate::watermark::Options) -> Result<Vec<u8>, FrameError> {
         let base = profile_shell("uid-layout.luac").ok_or(FrameError::Limit)?;
         lua_constant(&base, "ASTRALIA_UID_DISPLAY_VALUE", &options.wire_text())
@@ -2054,18 +2043,6 @@ mod npc {
         custom.enabled = true;
         custom.text = text.to_owned();
         wire_uid_payload(&custom)
-    }
-    fn player_watermark(preset: u8) -> Result<crate::watermark::Options, FrameError> {
-        if !(1..=4).contains(&preset) {
-            return Err(FrameError::Limit);
-        }
-        let name = player_name(preset);
-        Ok(crate::watermark::Options {
-            text: name.into(),
-            color: "#FFD400".into(),
-            gradient_to: "#FFF176".into(),
-            ..Default::default()
-        })
     }
     pub(crate) fn clear_payload() -> Vec<u8> {
         let ids = astralia_core::command::added_npc_ids()

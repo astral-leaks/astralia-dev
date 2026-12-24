@@ -139,14 +139,25 @@ fn status(s: &SessionState) -> String {
     text
 }
 pub(super) fn chat(s: &mut SessionState, text: &str, now: u64) -> (String, Option<Command>) {
+    let lang = s.basic_features.chat_language;
+    let report = |s: &SessionState| {
+        let info = status(s);
+        lang.render(
+            "quest",
+            &[
+                ("status", if info.is_empty() { "-".into() } else { info }),
+                ("id", current(s).map_or(0, |r| r.sub).to_string()),
+            ],
+        )
+    };
     let action = match astralia_core::command::parse(text) {
         Ok(Parsed::Quest(a)) => a,
-        Err(_) => return (String::new(), None),
-        _ => return (status(s), None),
+        Err(err) => return (lang.error(text, err), None),
+        _ => return (report(s), None),
     };
-    let mut dismiss = None;
+    let dismiss;
     match action {
-        QuestAction::Status => {}
+        QuestAction::Status => return (report(s), None),
         QuestAction::Talk => {
             let Some(r) = current(s).filter(|r| {
                 s.replay.scene_prepared
@@ -158,24 +169,22 @@ pub(super) fn chat(s: &mut SessionState, text: &str, now: u64) -> (String, Optio
                     && !r.rules.actor_script.is_empty()
                     && r.rules.talk_anchor.as_ref().is_some_and(|a| a.readable)
             }) else {
-                return ("".into(), None);
+                return (lang.msg("unavailable"), None);
             };
             if !near_talk(s, r) {
-                return (String::new(), None);
+                return (lang.msg("unavailable"), None);
             }
-            if s.replay.talk_sent.is_some_and(|at| now.saturating_sub(at) < 5000)
-                || s.replay.talk_request.is_some()
-            {
-                return ("".into(), None);
+            if s.replay.talk_sent.is_some_and(|at| now.saturating_sub(at) < 5000) || s.replay.talk_request.is_some() {
+                return (lang.msg("unavailable"), None);
             }
             s.replay.talk_request = Some(now);
             s.replay.actors_after = now;
-            return ("".into(), None);
+            return (lang.msg("talk"), None);
         }
         QuestAction::Next => {
             if current(s).is_some() {
                 s.replay.skip = true;
-                return ("".into(), None);
+                return (lang.msg("next"), None);
             }
         }
         QuestAction::Stop => {
@@ -191,7 +200,7 @@ pub(super) fn chat(s: &mut SessionState, text: &str, now: u64) -> (String, Optio
                 s.wire_aq_delivered = delivered;
                 s.wire_aq_placed_step = None;
                 s.wire_aq_transfer_retry_at = 0;
-                return ("".into(), dismiss);
+                return (lang.msg("stop"), dismiss);
             }
         }
         QuestAction::Start(id) | QuestAction::Sub(id) => {
@@ -201,11 +210,11 @@ pub(super) fn chat(s: &mut SessionState, text: &str, now: u64) -> (String, Optio
                 q::replay_start(id)
             };
             let Some((stage, pos)) = start else {
-                return (String::new(), None);
+                return (lang.msg("unavailable"), None);
             };
             let walk = q::chain_walk(stage);
             let Some(step) = walk.get(pos - 1) else {
-                return ("".into(), None);
+                return (lang.msg("unavailable"), None);
             };
             if enabled(s)
                 && s.wire_aq_active.first() == Some(&step.sub)
@@ -215,7 +224,7 @@ pub(super) fn chat(s: &mut SessionState, text: &str, now: u64) -> (String, Optio
                             || s.replay.target.is_some_and(|(scene, _)| scene == s.wire_scene))))
                 && !s.replay.blocked
             {
-                return (status(s), None);
+                return (report(s), None);
             }
             let saved = s.replay.saved.take().unwrap_or_else(|| {
                 (
@@ -251,9 +260,20 @@ pub(super) fn chat(s: &mut SessionState, text: &str, now: u64) -> (String, Optio
             s.wire_aq_step_since = now;
             s.wire_aq_delivered = true;
             s.wire_aq_transfer_retry_at = 0;
+            return (
+                lang.render(
+                    if matches!(action, QuestAction::Sub(_)) {
+                        "subquest"
+                    } else {
+                        "start"
+                    },
+                    &[("id", id.to_string())],
+                ),
+                dismiss,
+            );
         }
     }
-    (status(s), dismiss)
+    (lang.msg("unavailable"), None)
 }
 fn vec([x, y, z]: [f32; 3]) -> Vec3 {
     Vec3 { x, y, z }

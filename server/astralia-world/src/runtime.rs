@@ -3384,7 +3384,6 @@ pub struct Worker {
     shard: astralia_core::Shard,
     gameplay: Option<Gameplay>,
     stygian_preparation_team_lock: bool,
-    stygian_random_start: bool,
 }
 #[derive(Debug, Clone)]
 pub struct Gameplay {
@@ -3703,7 +3702,6 @@ impl Worker {
             shard: astralia_core::Shard::new(0, 1).unwrap_or(astralia_core::Shard { id: 0, count: 1 }),
             gameplay: None,
             stygian_preparation_team_lock: true,
-            stygian_random_start: false,
         }
     }
     pub fn with_gameplay(capacity: usize, gameplay: Gameplay) -> Self {
@@ -3714,7 +3712,6 @@ impl Worker {
             shard: astralia_core::Shard::new(0, 1).unwrap_or(astralia_core::Shard { id: 0, count: 1 }),
             gameplay: Some(gameplay),
             stygian_preparation_team_lock: true,
-            stygian_random_start: false,
         }
     }
     pub fn with_shard(mut self, shard: astralia_core::Shard) -> Self {
@@ -3731,10 +3728,6 @@ impl Worker {
     }
     pub fn with_stygian_preparation_team_lock(mut self, enabled: bool) -> Self {
         self.stygian_preparation_team_lock = enabled;
-        self
-    }
-    pub fn with_stygian_random_start(mut self, enabled: bool) -> Self {
-        self.stygian_random_start = enabled;
         self
     }
     pub fn connect(&mut self, key: SessionKey) -> Result<(), RuntimeError> {
@@ -4126,10 +4119,6 @@ impl Worker {
         ) {
             let _c = self.context(key)?;
         }
-        if let Command::ChatSend { text, .. } = command
-            && text.trim().trim_start_matches('/') == "pos"
-            && let Some(_world) = self.context(key)?.world.as_ref()
-        {}
         if matches!(
             command,
             Command::TimedChallenge {
@@ -4142,55 +4131,6 @@ impl Worker {
         }) {
             return self.apply(key, &Command::TpsDungeonExit, out, None);
         }
-        if self.stygian_random_start
-            && let Command::ChatSend { text, .. } = command
-        {
-            let words: Vec<_> = text.split_whitespace().collect();
-            if words
-                .first()
-                .is_some_and(|word| word.trim_start_matches('/').eq_ignore_ascii_case("stygian"))
-                && !words.get(1).is_some_and(|word| word.eq_ignore_ascii_case("test"))
-            {
-                let round = if words.len() == 3 && words[1].eq_ignore_ascii_case("start") {
-                    words[2].parse::<u32>().ok().filter(|r| (1..=3).contains(r))
-                } else {
-                    None
-                };
-                if let Some(round) = round {
-                    self.apply(
-                        key,
-                        &Command::TimedChallenge {
-                            operation: astralia_core::domain::TimedChallengeOperation::Start,
-                            difficulty: 0,
-                            round,
-                            teams: [[0; 4]; 3],
-                        },
-                        out,
-                        None,
-                    )?;
-                }
-                let world = self.context(key)?.world.as_mut().ok_or(RuntimeError::Invariant)?;
-                let ok = out
-                    .iter()
-                    .any(|e| matches!(e, Event::TimedChallenge { retcode: 0, .. }));
-                let messages = if ok {
-                    world.chat.append(false, "true".into()).into_iter().collect()
-                } else {
-                    Vec::new()
-                };
-                out.push(Event::ChatReply {
-                    messages,
-                    inventory_changed: false,
-                    roster_changed: false,
-                    monsters: Vec::new(),
-                    gadgets: Vec::new(),
-                    removed: Vec::new(),
-                    killed: false,
-                });
-                return Ok(());
-            }
-        }
-        let stygian_random_start = self.stygian_random_start;
         let profile_avatars = self.context(key)?.avatar_catalog.clone();
         let initial_id = self
             .gameplay
@@ -6824,44 +6764,7 @@ impl Worker {
                         }
                     }
                     Op::Start => {
-                        let selected_round = if *round == 0 { world.stygian.state.round } else { *round };
-                        if stygian_random_start {
-                            if !world.stygian.state.active
-                                || !(1..=3).contains(&selected_round)
-                                || !matches!(
-                                    world.stygian.phase,
-                                    Some(
-                                        astralia_core::domain::TimedChallengePhase::Prepared
-                                            | astralia_core::domain::TimedChallengePhase::Finished
-                                    )
-                                )
-                            {
-                                retcode = 14278;
-                            } else {
-                                let mut owned: Vec<_> =
-                                    stygian_avatars.as_ref().map_or(Vec::new(), |(initial, ids)| {
-                                        ids.iter()
-                                            .filter(|(id, _)| world.roster.owns_avatar(*id, *initial))
-                                            .map(|(id, _)| *id)
-                                            .collect()
-                                    });
-                                use rand::seq::SliceRandom;
-                                owned.shuffle(&mut rand::rng());
-                                if owned.is_empty() {
-                                    retcode = 14289;
-                                } else {
-                                    transfer = selected_round != world.stygian.state.round;
-                                    world.reset_stygian_round();
-                                    world.stygian.state.round = selected_round;
-                                    let mut party = [0; 4];
-                                    for (slot, id) in party.iter_mut().zip(owned) {
-                                        *slot = id;
-                                    }
-                                    world.stygian.temporary_team = Some(party);
-                                    world.stygian.start_after_load = transfer;
-                                }
-                            }
-                        } else if !world.stygian.state.active
+                        if !world.stygian.state.active
                             || !matches!(
                                 world.stygian.phase,
                                 Some(
@@ -7286,7 +7189,8 @@ impl Worker {
                 let world = c.world.as_mut().ok_or(RuntimeError::Invariant)?;
                 world.dismiss_quest_encounter(*quest)
             }
-            Command::ChatSend { sequence, text } => {
+            Command::ChatSend { sequence, text, language } => {
+                let event_start = out.len();
                 let command_text = text.trim();
                 let mut words = command_text
                     .strip_prefix('/')
@@ -7335,7 +7239,7 @@ impl Worker {
                     if let Some(m) = world.chat.append(true, text.to_owned()) {
                         messages.push(m);
                     }
-                    if let Some(m) = world.chat.append(false, "true".into()) {
+                    if let Some(m) = world.chat.append(false, language.msg(if out.len() == event_start { "unavailable" } else if fraction == 1. { "hp" } else { "half" })) {
                         messages.push(m);
                     }
                     out.push(Event::ChatReply {
@@ -7351,12 +7255,13 @@ impl Worker {
                 }
                 if matches!(
                     astralia_core::command::parse(text),
-                    Ok(astralia_core::command::Parsed::Aq { .. })
+                    Ok(astralia_core::command::Parsed::Teleport { .. } | astralia_core::command::Parsed::Warp { .. })
                 ) && c.enter_token == u32::MAX
                 {
                     return Err(RuntimeError::Invariant);
                 }
                 let world = c.world.as_mut().ok_or(RuntimeError::Invariant)?;
+                world.chat.language = *language;
                 world.chat.catalog = catalog;
                 world.chat.weapons = weapons;
                 world.chat.initial_avatar = initial_avatar;

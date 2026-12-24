@@ -5473,7 +5473,6 @@ struct OpenDungeonEntry {
 }
 
 struct TrainingStage {
-    enemy_lock: bool,
     hud_visible: bool,
     target: astralia_core::domain::TrainingTarget,
     console: astralia_core::Vec3,
@@ -5660,7 +5659,7 @@ struct SessionState {
     replay: quest_replay::Replay,
     profile_active: bool,
     wire_uid: u32,
-    wire_uid_display: Option<(u8, astralia_protocol::canonical::LuaShellNotify)>,
+    wire_uid_display: Option<astralia_protocol::canonical::LuaShellNotify>,
     wire_avatar: Option<(u64, astralia_protocol::canonical::MotionProbe)>,
     wire_roster_view: Option<Presentation>,
     wire_team: Option<astralia_protocol::canonical::SceneTeamBootstrap>,
@@ -6706,8 +6705,7 @@ impl SessionState {
             .unwrap_or("-");
         let p = stage.target.position;
         Some(format!(
-            "lab {} {entity} {} {} {} {url}\n",
-            u8::from(stage.enemy_lock),
+            "lab 1 {entity} {} {} {} {url}\n",
             p.x,
             p.y,
             p.z
@@ -7124,7 +7122,7 @@ impl SessionState {
         if self.basic_features.nickname_edited {
             &self.basic_features.nickname
         } else {
-            crate::npc::player_name(self.wire_uid_display.as_ref().map_or(1, |(preset, _)| *preset))
+            "Player"
         }
     }
 
@@ -14977,36 +14975,6 @@ fn wire_world_output_with_wishes(
             );
             return Ok(());
         }
-        Event::PlayerPreset(preset) => {
-            let display = cn::LuaShellNotify {
-                shell_type: 1,
-                payload: crate::npc::wire_player_payload(preset)?.into(),
-            };
-            state.wire_uid_display = Some((preset, display.clone()));
-            packet!(cn::LUA_SHELL_NOTIFY, display);
-            let infos = cn::stygian::local_legend_infos(snapshot.scene_id);
-            packet!(
-                cn::stygian::LOCAL_LEGEND_INFO_RESPONSE,
-                cn::stygian::LocalLegendInfoResponse {
-                    retcode: 0,
-                    legend_id_list: cn::stygian::legend_ids(),
-                    monster_info_list: infos
-                }
-            );
-            packet!(
-                cn::PLAYER_DATA_NOTIFY,
-                cn::PlayerDataProbe {
-                    nickname: state.wire_player_name().into(),
-                    server_time: now,
-                    properties: player_properties()
-                }
-            );
-            packet!(
-                cn::SCENE_PLAYERS_NOTIFY,
-                state.wire_scene_players(snapshot.scene_id, initial)
-            );
-            return Ok(());
-        }
         Event::NpcSpawn {
             entity: _,
             npc_id,
@@ -17580,7 +17548,6 @@ fn wire_world_output_with_wishes(
                     let target = configured.in_scene(scene);
                     let [x, y, z] = furniture.position;
                     Some(TrainingStage {
-                        enemy_lock: true,
                         hud_visible: true,
                         target,
                         console: astralia_core::Vec3 { x, y, z },
@@ -18106,29 +18073,7 @@ fn wire_world_output_with_wishes(
         } else {
             (cn::chat::bot_uid(), state.wire_uid)
         };
-        let prev_max_seq = state
-            .basic_features
-            .chat_history
-            .iter()
-            .map(|m| m.sequence)
-            .max()
-            .unwrap_or(0);
-        let seq = message.sequence.max(prev_max_seq.saturating_add(1));
-        state
-            .basic_features
-            .chat_history
-            .push(crate::basic_features::SavedChatEntry {
-                sender_uid: sender,
-                target_uid: recipient,
-                time_sec: (now / 1000) as u32,
-                sequence: seq,
-                text: message.text.clone(),
-            });
-        if state.basic_features.chat_history.len() > 200 {
-            let excess = state.basic_features.chat_history.len() - 200;
-            state.basic_features.chat_history.drain(0..excess);
-        }
-        let info = cn::chat::info(sender, recipient, now, seq, message.text);
+        let info = state.basic_features.record_chat(sender, recipient, now, message.text);
         if message.from_player && !acknowledged {
             state.wire_pending_chat_sequences.remove(&output.client_sequence);
             head.client_sequence_id = output.client_sequence;
@@ -18681,7 +18626,6 @@ pub async fn run_with_ready(
         .name("astralia-auth-storage".into())
         .spawn(move || astralia_infra::auth::service::run(service, auth_rx))?;
     let world_shards = world_shard_count(limits.max_sessions);
-    let stygian_random_start = std::env::var("ASTRALIA_STYGIAN_RANDOM_START").as_deref() == Ok("1");
     let mut runtime_senders: Vec<mpsc::Sender<Input>> = Vec::with_capacity(world_shards);
     let mut output_receivers: Vec<mpsc::Receiver<astralia_world::runtime::Output>> =
         Vec::with_capacity(world_shards);
@@ -18696,8 +18640,7 @@ pub async fn run_with_ready(
             .spawn(move || {
                 let worker = astralia_world::runtime::Worker::with_gameplay(limits.max_sessions, shard_gameplay)
                     .with_shard(shard)
-                    .with_stygian_preparation_team_lock(true)
-                    .with_stygian_random_start(stygian_random_start);
+                    .with_stygian_preparation_team_lock(true);
                 astralia_world::runtime::run(worker, runtime_rx, output_tx)
             })?;
         runtime_senders.push(runtime_tx);
@@ -20221,13 +20164,11 @@ pub async fn run_with_ready(
                                                             if let Some(custom) = &state.basic_features.uid_watermark
                                                                 && let Ok(payload) = crate::npc::wire_custom_uid_payload(&config.watermark, custom)
                                                             {
-                                                                state.wire_uid_display = Some((
-                                                                    0,
-                                                                    cn::LuaShellNotify {
+                                                                state.wire_uid_display = Some(cn::LuaShellNotify {
                                                                         shell_type: 1,
                                                                         payload: payload.into(),
                                                                     },
-                                                                ));
+                                                                );
                                                             }
                                                         }
                                                         Ok(None) => {}
@@ -20853,7 +20794,7 @@ pub async fn run_with_ready(
                                                         astralia_protocol::frame::encode_messages(
                                                             &mut buffer, cn::LUA_SHELL_NOTIFY,
                                                             &astralia_protocol::canonical::PacketHead::default(),
-                                                            state.wire_uid_display.as_ref().map(|(_, display)| display).unwrap_or(&wire_uid_layout), limits,
+                                                            state.wire_uid_display.as_ref().unwrap_or(&wire_uid_layout), limits,
                                                         )?;
                                                         pending_net.push_back(NetworkCommand::Send { session, data: buffer.split().freeze() });
                                                         let entering = !state.wire_scene_ready;
@@ -21408,11 +21349,28 @@ pub async fn run_with_ready(
                                                     let Ok(cn::chat::SendRequest { target, text: chat_text }) =
                                                         cn::chat::SendRequest::decode(frame.body) else { continue; };
                                                     if target == cn::chat::bot_uid()
-                                                        && chat_text.split_whitespace().next().is_some_and(|x|x.eq_ignore_ascii_case("/quest"))
+                                                        && (chat_text.len() > astralia_core::command::MAX_TEXT_BYTES ||
+                                                            chat_text.split_whitespace().next().is_some_and(|x|x.eq_ignore_ascii_case("/quest") || x.eq_ignore_ascii_case("/lan")))
                                                     {
                                                         let now = now_ms()?;
                                                         let prior = state.replay.published;
-                                                        let (reply,dismiss) = quest_replay::chat(state,&chat_text,now);
+                                                        let lang = state.basic_features.chat_language;
+                                                        let (reply,dismiss) = if chat_text.len() > astralia_core::command::MAX_TEXT_BYTES {
+                                                            (lang.msg("length"),None)
+                                                        } else if chat_text.split_whitespace().next().is_some_and(|x| x.eq_ignore_ascii_case("/lan")) {
+                                                            let (next, reply) = lang.select(&chat_text);
+                                                            state.basic_features.chat_language = next;
+                                                            if next != lang && basic_features_store.save_basic_features(
+                                                                astralia_core::PlayerId(state.wire_uid), &state.basic_features.saved().encode_to_vec()
+                                                            ).is_err() {
+                                                                state.basic_features.chat_language = lang;
+                                                                (lang.msg("unavailable"),None)
+                                                            } else {
+                                                                (reply,None)
+                                                            }
+                                                        } else {
+                                                            quest_replay::chat(state,&chat_text,now)
+                                                        };
                                                         if let Some(sub)=prior && state.replay.published.is_none() {
                                                             if let Some(shell)=crate::npc::quest_labels("",""){
                                                                 cn_notify!(cn::LUA_SHELL_NOTIFY,shell);
@@ -21445,144 +21403,21 @@ pub async fn run_with_ready(
                                                         if let Some(command) = dismiss {
                                                             pending_runtime.push_back(Input::Command {session,client_sequence:0,command,credit:None});
                                                         }
-                                                        wire_sync_aq_scene_entities(state,&mut buffer,&mut pending_net,limits,now)?;
+                                                        if chat_text.split_whitespace().next().is_some_and(|v|v.eq_ignore_ascii_case("/quest")){
+                                                            wire_sync_aq_scene_entities(state,&mut buffer,&mut pending_net,limits,now)?;
+                                                        }
+                                                        let uid=state.wire_uid;
+                                                        let sent=(chat_text.len()<=astralia_core::command::MAX_TEXT_BYTES)
+                                                            .then(||state.basic_features.record_chat(uid,target,now,chat_text));
                                                         cn_notify!(cn::chat::SEND_RSP,cn::chat::SendResponse {
-                                                            retcode:0,target,message:None,
+                                                            retcode:0,target,message:sent.clone(),
                                                         }, cn::PacketHead {client_sequence_id:sequence,sent_ms:now});
-                                                        state.wire_chat_order=state.wire_chat_order.wrapping_add(1).max(1);
-                                                        cn_notify!(cn::chat::NOTIFY,cn::chat::Notify {
-                                                            message:Some(cn::chat::info(cn::chat::bot_uid(),state.wire_uid,now,state.wire_chat_order,reply)),
-                                                        });
-                                                    } else if target == cn::chat::bot_uid()
-                                                        && let Some(hall_reply) = state
-                                                            .basic_features
-                                                            .beyond_hall
-                                                            .handle_chat_command(
-                                                                &chat_text,
-                                                                state.wire_uid,
-                                                                &state.basic_features.nickname,
-                                                            )
-                                                    {
-                                                        let now = now_ms()?;
-                                                        state.wire_chat_order = state.wire_chat_order.wrapping_add(1).max(1);
-                                                        let player_seq = state.wire_chat_order;
-                                                        buffer.clear();
-                                                        astralia_protocol::frame::encode_messages(
-                                                            &mut buffer,
-                                                            cn::chat::SEND_RSP,
-                                                            &astralia_protocol::canonical::PacketHead {
-                                                                client_sequence_id: sequence,
-                                                                sent_ms: now,
-                                                            },
-                                                            &cn::chat::SendResponse {
-                                                                retcode: 0,
-                                                                target,
-                                                                message: Some(cn::chat::info(
-                                                                    state.wire_uid,
-                                                                    target,
-                                                                    now,
-                                                                    player_seq,
-                                                                    chat_text,
-                                                                )),
-                                                            },
-                                                            limits,
-                                                        )?;
-                                                        pending_net.push_back(NetworkCommand::Send {
-                                                            session,
-                                                            data: buffer.split().freeze(),
-                                                        });
-                                                        if !hall_reply.is_empty() {
-                                                            state.wire_chat_order = state.wire_chat_order.wrapping_add(1).max(1);
-                                                            let reply_notify = cn::chat::Notify {
-                                                                message: Some(cn::chat::info(
-                                                                    cn::chat::bot_uid(),
-                                                                    state.wire_uid,
-                                                                    now,
-                                                                    state.wire_chat_order,
-                                                                    hall_reply,
-                                                                )),
-                                                            };
-                                                            cn_notify!(cn::chat::NOTIFY, reply_notify);
+                                                        if sent.is_some() {
+                                                            cn_notify!(cn::chat::NOTIFY,cn::chat::Notify {message:sent});
                                                         }
-                                                        if let Some(hall_transfer) = state
-                                                            .basic_features
-                                                            .beyond_hall
-                                                            .pending_transfer
-                                                            .take()
-                                                        {
-                                                            if hall_transfer.is_entering_hall
-                                                                && state.basic_features.beyond_hall.return_point.is_none()
-                                                                && !crate::beyond_hall::BeyondHallState::is_hall_scene(
-                                                                    state.wire_scene,
-                                                                )
-                                                            {
-                                                                let cur_pos = state
-                                                                    .wire_avatar
-                                                                    .as_ref()
-                                                                    .and_then(|(_, m)| m.position.as_ref())
-                                                                    .map(|p| [p.axis_a, p.axis_b, p.axis_c])
-                                                                    .unwrap_or([0.0, 200.0, 0.0]);
-                                                                let cur_rot = state
-                                                                    .wire_avatar
-                                                                    .as_ref()
-                                                                    .and_then(|(_, m)| m.rotation.as_ref())
-                                                                    .map(|r| [r.axis_a, r.axis_b, r.axis_c])
-                                                                    .unwrap_or([0.0, 0.0, 0.0]);
-                                                                state.basic_features.beyond_hall.return_point =
-                                                                    Some((state.wire_scene, cur_pos, cur_rot));
-                                                            }
-                                                            state.wire_hall_transfer = Some(hall_transfer.clone());
-                                                            pending_runtime.push_back(Input::Command {
-                                                                session,
-                                                                client_sequence: 0,
-                                                                command: Command::QuestTransfer(
-                                                                    astralia_core::domain::TransferPoint {
-                                                                        scene: hall_transfer.scene_id,
-                                                                        point: 0,
-                                                                        position: astralia_core::Vec3 {
-                                                                            x: hall_transfer.pos[0],
-                                                                            y: hall_transfer.pos[1],
-                                                                            z: hall_transfer.pos[2],
-                                                                        },
-                                                                        rotation: astralia_core::Vec3 {
-                                                                            x: hall_transfer.rot[0],
-                                                                            y: hall_transfer.rot[1],
-                                                                            z: hall_transfer.rot[2],
-                                                                        },
-                                                                    },
-                                                                ),
-                                                                credit: Some(credit.clone()),
-                                                            });
-                                                        }
-                                                    } else if target == cn::chat::bot_uid()
-                                                        && {
-                                                            let mut args = chat_text.split_whitespace();
-                                                            args.next().is_some_and(|verb| verb.eq_ignore_ascii_case("/aq"))
-                                                                && args.eq(["8"])
-                                                        }
-                                                    {
-                                                        let next = cn::quests::metatron_entrance_quest();
-                                                        let saved = state.wire_aq_checkpoint.as_ref().is_some_and(|path| {
-                                                            let temporary = path.with_extension("tmp");
-                                                            std::fs::write(&temporary, format!("{next}\n"))
-                                                                .and_then(|()| std::fs::rename(&temporary, path))
-                                                                .inspect_err(|_| ())
-                                                                .is_ok()
-                                                        });
-                                                        buffer.clear();
-                                                        astralia_protocol::frame::encode_messages(
-                                                            &mut buffer, cn::chat::SEND_RSP,
-                                                            &astralia_protocol::canonical::PacketHead {
-                                                                client_sequence_id: sequence, sent_ms: now_ms()?,
-                                                            },
-                                                            &cn::chat::SendResponse { retcode: i32::from(!saved), target, message: None },
-                                                            limits,
-                                                        )?;
-                                                        pending_net.push_back(NetworkCommand::Send { session, data: buffer.split().freeze() });
-                                                        if saved {
-                                                            state.wire_aq_active.clear();
-                                                            state.wire_aq_delivered = false;
-                                                            pending_net.push_back(NetworkCommand::Close { session });
+                                                        for chunk in astralia_core::replies::chunks(&reply) {
+                                                            let info=state.basic_features.record_chat(target,uid,now,chunk.to_owned());
+                                                            cn_notify!(cn::chat::NOTIFY,cn::chat::Notify {message:Some(info)});
                                                         }
                                                     } else if target == cn::chat::bot_uid() && !chat_text.is_empty() && chat_text.len() <= 2048 {
                                                         state.wire_chat_order = state.wire_chat_order.wrapping_add(1).max(1);
@@ -21593,7 +21428,7 @@ pub async fn run_with_ready(
                                                             state.wire_pending_chat_sequences.insert(sequence);
                                                         }
                                                         pending_runtime.push_back(Input::Command { session, client_sequence: sequence,
-                                                            command: Command::ChatSend { sequence: state.wire_chat_order, text: chat_text },
+                                                            command: Command::ChatSend { sequence: state.wire_chat_order, text: chat_text, language: state.basic_features.chat_language },
                                                             credit: Some(credit.clone()) });
                                                     } else {
                                                         cn_notify!(cn::chat::SEND_RSP, cn::chat::SendResponse { retcode: 1, target, message: None });
@@ -22587,7 +22422,7 @@ pub async fn run_with_ready(
                                                                     continue;
                                                                 }
                                                                 let encounter_scene = state.wire_scene == runtime_rules().mare_scene || cn::stygian::is_stygian_scene(state.wire_scene);
-                                                                if state.wire_training_stage.as_ref().is_some_and(|stage| stage.enemy_lock)
+                                                                if state.wire_training_stage.is_some()
                                                                     && (state.is_training_target(hit.attacker)
                                                                         || state.wire_client_gadgets.get(&hit.attacker)
                                                                             .is_some_and(|gadget| state.is_training_target(gadget.creator)))
@@ -22971,7 +22806,7 @@ pub async fn run_with_ready(
                                                             if entry.argument == 7
                                                                 && let Ok(update) = cn::CombatEntityMove::decode(entry.body.clone())
                                                             {
-                                                                if state.wire_training_stage.as_ref().is_some_and(|stage| stage.enemy_lock)
+                                                                if state.wire_training_stage.is_some()
                                                                     && state.is_training_target(update.entity_id) {
                                                                     let now = now_ms()?;
                                                                     if let Some(motion) = state.wire_training_stage.as_mut().and_then(|stage|
@@ -26014,7 +25849,7 @@ pub async fn run_with_ready(
                                 let output=output.ok_or("")?;
                                 let Some(state)=matching(&mut states,output.session) else{continue;};
                                 if stopping||state.disconnected {continue;}
-                                if matches!(output.event,astralia_core::domain::Event::CosmeticChanged{retcode:0,..}|astralia_core::domain::Event::EquipmentChanged{retcode:0,..}|astralia_core::domain::Event::EquipmentRemoved{retcode:0,..}|astralia_core::domain::Event::DoGachaDone{retcode:0,..}|astralia_core::domain::Event::AvatarSelected{accepted:true,..}|astralia_core::domain::Event::TeamSetup{accepted:true,..}|astralia_core::domain::Event::ChatReply{roster_changed:true,..}|astralia_core::domain::Event::Teleport{accepted:true,..}|astralia_core::domain::Event::ChatTeleport{..}
+                                if matches!(output.event,astralia_core::domain::Event::CosmeticChanged{retcode:0,..}|astralia_core::domain::Event::EquipmentChanged{retcode:0,..}|astralia_core::domain::Event::EquipmentRemoved{retcode:0,..}|astralia_core::domain::Event::DoGachaDone{retcode:0,..}|astralia_core::domain::Event::AvatarSelected{accepted:true,..}|astralia_core::domain::Event::TeamSetup{accepted:true,..}|astralia_core::domain::Event::ChatReply{roster_changed:true,..}|astralia_core::domain::Event::ChatReply{inventory_changed:true,..}|astralia_core::domain::Event::Teleport{accepted:true,..}|astralia_core::domain::Event::ChatTeleport{..}
                                     | astralia_core::domain::Event::TpsWorn {retcode:0,..}
                                     | astralia_core::domain::Event::ArtifactEquipmentChanged {retcode:0,..}
                                     | astralia_core::domain::Event::TeamChosen {accepted:true,..}
@@ -26036,7 +25871,7 @@ pub async fn run_with_ready(
                                                     shell_type: 1,
                                                     payload: payload.into(),
                                                 };
-                                                state.wire_uid_display = Some((0, notify.clone()));
+                                                state.wire_uid_display = Some(notify.clone());
                                                 notify
                                             }
                                             None => {
@@ -26115,10 +25950,6 @@ pub async fn run_with_ready(
                                                     use astralia_core::command::TrainingSetting;
                                                     match *setting {
                                                         TrainingSetting::Hud(visible) => stage.hud_visible = visible,
-                                                        TrainingSetting::Enemy(enabled) => {
-                                                            stage.enemy_lock = enabled;
-                                                            continue;
-                                                        }
                                                     }
                                                 } else if let astralia_core::domain::Event::TrainingUpdated(snapshot) = &output.event {
                                                     stage.snapshot = Some(*snapshot);

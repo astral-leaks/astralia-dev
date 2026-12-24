@@ -11,9 +11,7 @@ export ASTRALIA_LAYOUT="$PWD/commands/astralia.paths"
 if [[ -z "${HOMEBREW_PREFIX:-}" ]] && command -v brew >/dev/null; then
   export HOMEBREW_PREFIX="$(brew --prefix)"
 fi
-if [[ -n "${HOMEBREW_PREFIX:-}" ]]; then
-  export PATH="$HOMEBREW_PREFIX/bin:$PATH"
-fi
+export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:${HOMEBREW_PREFIX:+$HOMEBREW_PREFIX/bin:}$PATH"
 case "$1" in
   --keep-db|--with-db|--compile-only)
     set -eu
