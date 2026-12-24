@@ -55,9 +55,7 @@ TextMaps::TextMaps(const fs::path& directory) {
 }
 
 Json read_json_optional(const fs::path& path) {
-    ProfileInput in(path);
-    if (!in) return nullptr;
-    return parse_profile_json(read_profile_bytes(in, path));
+    return read_resource_document(path,[](const auto& bytes){return parse_profile_json(bytes);});
 }
 
 void expand_rotation(Json& row) {
@@ -3013,7 +3011,7 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
             if (const auto combat_bin = find_helper_binary(workspace, combat_compiler);
                 !combat_bin.empty() && fs::is_directory(root / "Data/_BinOutput/Ability/Temp")) {
                 const auto log = out_resources_dir / ".compile-combat.log";
-                const int rc = run({combat_bin.string(), root.string(), build, combat_out.string()}, log);
+                const int rc = run(ResourceView::command({combat_bin.string(), root.string(), build, combat_out.string()}), log);
                 std::error_code ec;
                 fs::remove(log, ec);
                 if (rc != 0) throw std::runtime_error("");
@@ -3036,7 +3034,7 @@ ProfileCatalogs compile_base_catalogs(const fs::path& workspace, const fs::path&
                     (out_resources_dir / "avatars.json").string(),
                 };
                 if (!combat_defaults.empty()) avatar_args.insert(avatar_args.end(), {"--combat-defaults", combat_defaults.string()});
-                const int rc = run(avatar_args, log);
+                const int rc = run(ResourceView::command(std::move(avatar_args)), log);
                 std::error_code ec;
                 fs::remove(log, ec);
                 if (rc != 0) throw std::runtime_error("");
@@ -3324,8 +3322,7 @@ static Json compile_core_profile(const fs::path& data, const Json& prior, const 
     const auto gadget = read_json(temp / "GadgetAbilities/ConfigAbility_Dungeon_V7_3_TianliBoss.json");
     using Point = std::array<float,3>;
     auto point = [](const Json& row) -> Point {
-        const std::string prefix = row.contains("_x") ? "_" : "";
-        return {row.at(prefix+"x"),row.at(prefix+"y"),row.at(prefix+"z")};
+        return {float(coordinate(row,"x").value()),float(coordinate(row,"y").value()),float(coordinate(row,"z").value())};
     };
     std::map<std::string,Point> positions;
     auto root = data.parent_path() / "Lua/Quest/Share";
@@ -3399,7 +3396,7 @@ static Json compile_core_profile(const fs::path& data, const Json& prior, const 
         std::set<Point> matches;
         auto visit = [&](auto&& self, const Json& row) -> void {
             if (!row.is_structured()) return;
-            if (camera && row.contains("_x") && row.contains("_y") && row.contains("_z"))
+            if (camera && coordinate(row,"x") && coordinate(row,"y") && coordinate(row,"z"))
                 matches.insert(point(row));
             if (!camera && row.contains("worldPos")) matches.insert(point(row.at("worldPos")));
             for (const auto& child : row) self(self,child);
@@ -3601,6 +3598,8 @@ int wmain(int argc, wchar_t** argv) try {
 #else
 int main(int argc, char** argv) try {
 #endif
+    astralia::update::ResourceView view;
+    view.arguments(argc,argv);
     const bool with_defaults = argc == 5 && fs::path(argv[3]) == "--combat-defaults";
     if (argc != 3 && argc != 4 && !with_defaults) return 2;
     const fs::path root(argv[1]);
@@ -7995,7 +7994,7 @@ static std::string read(const fs::path& p) {
     if (fs::file_size(p) > 64*1024*1024) throw InvalidData{};
     astralia::update::ProfileInput in(p);
     if (!in) throw InvalidData{};
-    return astralia::update::read_profile_bytes(in, p);
+    return astralia::update::read_input_bytes(in, p);
 }
 static std::string sha256(const std::string& bytes) {
 #ifdef _WIN32
@@ -8115,7 +8114,7 @@ struct Inventory {
     };
     static Source decode(const fs::path& path) {
         const auto bytes = read(path);
-        return {parse_profile_json(bytes), sha256(bytes), bytes.size()};
+        return {parse_profile_json(astralia::update::ResourceView::project(path,bytes)), sha256(bytes), bytes.size()};
     }
     J record(const std::string& relative, Source source) {
         sources.push_back({{"path",relative},{"sha256",source.digest},{"bytes",source.size}});
@@ -8126,7 +8125,7 @@ struct Inventory {
         return std::move(source.value);
     }
     J load(const fs::path& root,const fs::path& path) {
-        return record(utf8(fs::relative(path,root)), decode(path));
+        return record(utf8(path.lexically_relative(root)), decode(path));
     }
 };
 static void atomic_write(const fs::path& output,const J& value) {
@@ -10040,6 +10039,8 @@ int wmain(int argc, wchar_t** argv) try {
 #else
 int main(int argc, char** argv) try {
 #endif
+    astralia::update::ResourceView view;
+    view.arguments(argc,argv);
     if(argc!=4) throw InvalidData{};
     fs::path root=fs::canonical(argv[1]),output=fs::weakly_canonical(argv[3]);
     auto rel=output.lexically_relative(root);
@@ -10070,7 +10071,7 @@ int main(int argc, char** argv) try {
     J talent_sources=J::array(), equipment_sources=J::array();
     std::map<std::string,std::pair<std::string,J>> action_index;
     astralia::update::process_profile_files(files, Inventory::decode, [&](const fs::path& path, Inventory::Source source) {
-        auto relative=utf8(fs::relative(path,root));
+        auto relative=utf8(path.lexically_relative(root));
         auto value=inv.record(relative, std::move(source));
         if(relative.find("Data/_BinOutput/Ability/Temp/")==0 && value.is_array()) {
             for(std::size_t i=0;i<value.size();++i) if(value[i].is_object())
@@ -10752,7 +10753,8 @@ int main(int argc, char** argv) try {
     Inventory constvalues;
     const std::string const_rel="Data/_ExcelBinOutput/ConstValueExcelConfigData.json";
     const std::string const_bytes=read(root/const_rel);
-    const auto const_rows=constvalues.record(const_rel,{parse_profile_json(const_bytes),sha256(const_bytes),const_bytes.size()});
+    const auto const_rows=constvalues.record(const_rel,
+        {parse_profile_json(astralia::update::ResourceView::project(root/const_rel,const_bytes)),sha256(const_bytes),const_bytes.size()});
     check(const_rows.is_array()&&!const_rows.empty());
     auto find_const_row=[&](const std::string& name)->std::pair<std::size_t,J>{
         std::size_t hits=0,at=0;J row=nullptr;
@@ -11344,7 +11346,7 @@ static EncounterFiles decode_encounter_files(const fs::path& data_dir) {
             try { doc = parse_ability_json(bytes); }
             catch (const Json::parse_error& e) { source.error = file.filename().string(); return; }
             if (!doc.rows.is_array()) { source.error = file.filename().string(); return; }
-            const auto rel = fs::relative(file, data_dir).generic_string();
+            const auto rel = file.lexically_relative(data_dir).generic_string();
             for (std::size_t i = 0; i < doc.rows.size(); ++i) {
                 auto& orow = doc.rows[i];
                 if (!orow.is_object() || !orow.contains("Default") || !orow.at("Default").is_object()) continue;
@@ -11468,7 +11470,7 @@ Json compile_native_encounters(const std::string& build, const fs::path& data_di
     auto read_hashed = [&](const std::string& relative, bool digest_only=false) -> Json {
         ProfileInput input(data_dir / relative);
         if (!input) return nullptr;
-        const std::string bytes = read_profile_bytes(input, data_dir / relative);
+        std::string bytes = read_input_bytes(input, data_dir / relative);
         unsigned char digest[SHA256_DIGEST_LENGTH];
         SHA256(reinterpret_cast<const unsigned char*>(bytes.data()), bytes.size(), digest);
         std::ostringstream hex;
@@ -11476,6 +11478,7 @@ Json compile_native_encounters(const std::string& build, const fs::path& data_di
         hashes[relative] = hex.str();
 
         if (digest_only) return nullptr;
+        bytes=ResourceView::project(data_dir / relative,std::move(bytes));
         if (relative.starts_with("_BinOutput/Ability/")) {
             auto doc = parse_ability_json(bytes);
             for (std::size_t i = 0; i < doc.modifier_keys.size(); ++i) {
@@ -12861,6 +12864,8 @@ int wmain(int argc, wchar_t** argv) try {
 #else
 int main(int argc, char** argv) try {
 #endif
+    astralia::update::ResourceView view;
+    view.arguments(argc,argv);
     if (argc != 3) return 2;
     const fs::path data(argv[1]), out_dir(argv[2]);
     fs::create_directories(out_dir);
@@ -13131,7 +13136,7 @@ int main(int argc, char** argv) try {
                         for(const auto&[k,n]:v.items())self(self,n);
                     }
                 };scan(scan,ability);
-                if(tagged&&outcomes.size()==1&&avatar_files.contains(file.filename().string()))hit_particles.push_back({{"avatar",avatar_files.at(file.filename().string())},{"ability",name},{"item",outcomes.begin()->first},{"count",outcomes.begin()->second},{"source",fs::relative(file,data).generic_string()}});
+                if(tagged&&outcomes.size()==1&&avatar_files.contains(file.filename().string()))hit_particles.push_back({{"avatar",avatar_files.at(file.filename().string())},{"ability",name},{"item",outcomes.begin()->first},{"count",outcomes.begin()->second},{"source",file.lexically_relative(data).generic_string()}});
             }
             auto& routes = abilities[name];
             for (unsigned i = 0; i < ability_events.size(); ++i) {
@@ -14409,17 +14414,17 @@ Json compile_avatar_promotions(const FightProps& props, const fs::path& excel, c
         if (aid == 0 || !max_promote.contains(pid)) continue;
         const Json* row = max_promote[pid].second;
         if (!row->contains("addProps") || !row->at("addProps").is_array()) continue;
-        Json props = Json::array();
+        Json properties = Json::array();
         for (const auto& ap : row->at("addProps")) {
             const unsigned prop_id = prop_id_or_zero(props, ap.value("propType", std::string()));
             const double val = ap.value("value", 0.0);
             if (prop_id == 1 || prop_id == 4 || prop_id == 7 || prop_id == 20 || prop_id == 22) continue;
             if (prop_id > 0 && std::isfinite(val) && val != 0.0) {
-                props.push_back(Json::array({prop_id, val}));
+                properties.push_back(Json::array({prop_id, val}));
             }
         }
-        if (!props.empty()) {
-            out[std::to_string(aid)] = std::move(props);
+        if (!properties.empty()) {
+            out[std::to_string(aid)] = std::move(properties);
         }
     }
     write_json(out_dir / "avatar-promotion-properties.json", out);
@@ -14528,7 +14533,7 @@ Json compile_energy_and_bursts(const fs::path& workspace, const fs::path& data_d
     bool particles_ok = false;
     if (const auto bin = find_helper_binary(workspace, "compile-energy-particles"); !bin.empty()) {
         const auto log = out_dir / ".compile-energy.log";
-        const int rc = run({bin.string(), data_dir.string(), out_dir.string()}, log);
+        const int rc = run(ResourceView::command({bin.string(), data_dir.string(), out_dir.string()}), log);
         std::error_code ec;
         fs::remove(log, ec);
         if (rc != 0) throw std::runtime_error("");
@@ -20141,9 +20146,9 @@ Json compile_reputation(const fs::path& data_dir, const fs::path& out_dir) {
             for (const auto& conditions : talk) {
                 if (!conditions.is_array()) continue;
                 for (const auto& cond : conditions) {
-                    if (!cond.is_object() || cond.value("_type", std::string()) != "QUEST_COND_CITY_REPUTATION_LEVEL") continue;
-                    const auto params = cond.find("_param");
-                    if (params == cond.end() || !params->is_array() || params->empty()) continue;
+                    if (resource_value(cond,"type",std::string()) != "QUEST_COND_CITY_REPUTATION_LEVEL") continue;
+                    const auto params = resource_member(cond,"param");
+                    if (!params || !params->is_array() || params->empty()) continue;
                     const auto& key = params->front();
                     unsigned city = 0;
                     if (key.is_number_unsigned()) {
@@ -21843,11 +21848,12 @@ Json compile_npc_born(const fs::path& data_dir, const fs::path& out_dir) {
             std::map<unsigned, std::set<std::array<float, 3>>> npc_positions;
             for (const auto& entry : doc.at("bornPosList")) {
                 if (!entry.is_object()) continue;
-                const unsigned group_id = entry.value("_groupId", 0u);
-                const unsigned config_id = entry.value("_configId", 0u);
-                if (group_id == 0 || !entry.contains("_suiteIdList") || !entry.at("_suiteIdList").is_array()) continue;
+                const unsigned group_id = resource_value(entry,"groupId",0u);
+                const unsigned config_id = resource_value(entry,"configId",0u);
+                const auto suites = resource_member(entry,"suiteIdList");
+                if (group_id == 0 || !suites || !suites->is_array()) continue;
                 unsigned suite_id = 0;
-                for (const auto& sv : entry.at("_suiteIdList")) {
+                for (const auto& sv : *suites) {
                     if (sv.is_number_unsigned() && sv.get<unsigned>() > 0) {
                         suite_id = sv.get<unsigned>();
                         break;
@@ -21855,11 +21861,11 @@ Json compile_npc_born(const fs::path& data_dir, const fs::path& out_dir) {
                 }
                 if (suite_id == 0) continue;
                 float x = 0.0f, y = 0.0f, z = 0.0f;
-                if (entry.contains("_pos") && entry.at("_pos").is_object()) {
-                    const auto& p = entry.at("_pos");
-                    x = p.value("_x", 0.0f);
-                    y = p.value("_y", 0.0f);
-                    z = p.value("_z", 0.0f);
+                if (const auto pos=resource_member(entry,"pos");pos && pos->is_object()) {
+                    const auto& p = *pos;
+                    x = axis_value(p,"x");
+                    y = axis_value(p,"y");
+                    z = axis_value(p,"z");
                 }
                 if (!valid_vec3(x, y, z)) continue;
                 if (npc_ids.contains(config_id)) npc_positions[config_id].insert({x, y, z});
@@ -22442,9 +22448,9 @@ Json compile_train_catalog(const fs::path& data, const fs::path& excel, const fs
     for (auto& [_, child] : children) child_rows.push_back(std::move(child));
 
     const auto coordinates = [](const Json& value) -> std::optional<std::array<float, 3>> {
-        if (!value.is_object() || !value.contains("_x") || !value.contains("_y") || !value.contains("_z")) return std::nullopt;
-        if (!value.at("_x").is_number() || !value.at("_y").is_number() || !value.at("_z").is_number()) return std::nullopt;
-        const auto p = std::array{value.at("_x").get<float>(), value.at("_y").get<float>(), value.at("_z").get<float>()};
+        const auto x=coordinate(value,"x"),y=coordinate(value,"y"),z=coordinate(value,"z");
+        if (!x || !y || !z) return std::nullopt;
+        const auto p = std::array{float(*x),float(*y),float(*z)};
         if (!valid_vec3(p[0], p[1], p[2])) return std::nullopt;
         return p;
     };
@@ -22460,10 +22466,11 @@ Json compile_train_catalog(const fs::path& data, const fs::path& excel, const fs
         for (const auto& rows : level) {
             if (!rows.is_array()) continue;
             for (const auto& row : rows) {
-                if (!row.is_object() || row.value("_kind", std::string()) != "SnezhnayaTrain") continue;
-                const auto id = row.value("_groupID", 0u);
-                if (id && row.contains("_points") && row.at("_points").is_array() && row.at("_points").size() >= 2) {
-                    source_curves.emplace(id, row.at("_points"));
+                if (resource_value(row,"kind",std::string()) != "SnezhnayaTrain") continue;
+                const auto id = resource_value(row,"groupID",0u);
+                const auto points=resource_member(row,"points");
+                if (id && points && points->is_array() && points->size() >= 2) {
+                    source_curves.emplace(id, *points);
                 }
             }
         }
@@ -22665,9 +22672,10 @@ Json compile_regional_stamina(const fs::path& workspace, const fs::path& excel,
             const auto polygon = area.value("polygonData", Json::object());
             const auto low = polygon.value("minArea", Json::object());
             const auto high = polygon.value("maxArea", Json::object());
-            if (!low.contains("_x") || !low.contains("_z") || !high.contains("_x") || !high.contains("_z")) continue;
-            const std::array min{low.value("_x", 0.f), low.value("_z", 0.f)};
-            const std::array max{high.value("_x", 0.f), high.value("_z", 0.f)};
+            const auto x=coordinate(low,"x"),z=coordinate(low,"z"),u=coordinate(high,"x"),v=coordinate(high,"z");
+            if (!x || !z || !u || !v) continue;
+            const std::array min{float(*x),float(*z)};
+            const std::array max{float(*u),float(*v)};
             if (min[0] < max[0] && min[1] < max[1]) bounds.push_back({{"scene", scene}, {"area", id}, {"min", min}, {"max", max}});
         }
     }
@@ -23853,10 +23861,10 @@ Json compile_snezhnaya_content(const fs::path& data, const fs::path& excel, cons
             if (!id || !polygon.is_object()) continue;
             const auto corners = [&polygon](const char* key) -> std::optional<std::array<float, 2>> {
                 const auto it = polygon.find(key);
-                if (it == polygon.end() || !it->is_object() || !it->contains("_x") || !it->contains("_z")
-                    || !it->at("_x").is_number() || !it->at("_z").is_number()) return std::nullopt;
-                const float x = it->at("_x").get<float>();
-                const float z = it->at("_z").get<float>();
+                if (it == polygon.end()) return std::nullopt;
+                const auto cx=coordinate(*it,"x"),cz=coordinate(*it,"z");
+                if (!cx || !cz) return std::nullopt;
+                const float x=*cx, z=*cz;
                 if (!std::isfinite(x) || !std::isfinite(z)) return std::nullopt;
                 return std::array<float, 2>{x, z};
             };
@@ -25456,10 +25464,10 @@ Json compile_world_map(const fs::path& workspace, const fs::path& data_dir, cons
                         ? &pval.at("pos") : nullptr;
                     const Json* pos = tran_pos ? tran_pos : raw_pos;
                     if (tran_pos && raw_pos) {
-                        const float tx = tran_pos->value("_x", 0.0f);
-                        const float tz = tran_pos->value("_z", 0.0f);
-                        const float px = raw_pos->value("_x", 0.0f);
-                        const float pz = raw_pos->value("_z", 0.0f);
+                        const float tx = axis_value(*tran_pos,"x");
+                        const float tz = axis_value(*tran_pos,"z");
+                        const float px = axis_value(*raw_pos,"x");
+                        const float pz = axis_value(*raw_pos,"z");
                         const float dx = tx - px;
                         const float dz = tz - pz;
                         if ((dx * dx + dz * dz) > 80.0f * 80.0f && (px != 0.0f || pz != 0.0f)) {
@@ -25467,18 +25475,18 @@ Json compile_world_map(const fs::path& workspace, const fs::path& data_dir, cons
                         }
                     }
                     if (pos) {
-                        const float x = pos->value("_x", 0.0f);
-                        const float y = pos->value("_y", 0.0f);
-                        const float z = pos->value("_z", 0.0f);
+                        const float x = axis_value(*pos,"x");
+                        const float y = axis_value(*pos,"y");
+                        const float z = axis_value(*pos,"z");
                         if (valid_vec3(x, y, z) && (x != 0.0f || y != 0.0f || z != 0.0f)) {
                             warps.push_back(Json::array({scene_id, pid, x, y, z}));
                             const Json* rot = (pval.contains("tranRot") && pval.at("tranRot").is_object())
                                 ? &pval.at("tranRot")
                                 : ((pval.contains("rot") && pval.at("rot").is_object()) ? &pval.at("rot") : nullptr);
                             if (rot) {
-                                const float rx = rot->value("_x", 0.0f);
-                                const float ry = rot->value("_y", 0.0f);
-                                const float rz = rot->value("_z", 0.0f);
+                                const float rx = axis_value(*rot,"x");
+                                const float ry = axis_value(*rot,"y");
+                                const float rz = axis_value(*rot,"z");
                                 if (valid_vec3(rx, ry, rz) && (rx != 0.0f || ry != 0.0f || rz != 0.0f)) {
                                     warp_rotations.push_back(Json::array({scene_id, pid, rx, ry, rz}));
                                 }

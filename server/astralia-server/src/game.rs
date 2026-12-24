@@ -425,7 +425,7 @@ mod startup_resources {
                 profile.parent().ok_or("")?
             }
             .join("resources");
-            let load = |name| read(&directory.join(name), 64 * 1024 * 1024).map(zeroize::Zeroizing::new);
+            let load = |name| astralia_protocol::resource::catalogs::read_profile_resource_at(&directory, name);
             let avatars: AvatarCatalog = serde_json::from_slice(&load("avatars.json")?).map_err(|_| "")?;
             avatars.validate().map_err(|_| "")?;
             let pack =

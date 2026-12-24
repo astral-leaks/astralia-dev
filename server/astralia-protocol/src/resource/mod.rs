@@ -5271,17 +5271,22 @@ pub mod catalogs {
     fn read_profile_resource(
         file_name: &str,
     ) -> Option<astralia_core::distribution::ResourceBytes> {
+        read_profile_resource_at(active_resource_dir()?, file_name)
+            .ok()
+            .filter(|bytes| !bytes.is_empty())
+    }
+
+    pub fn read_profile_resource_at(
+        directory: &Path,
+        file_name: &str,
+    ) -> std::io::Result<astralia_core::distribution::ResourceBytes> {
         const MAX_BYTES: u64 = 64 * 1024 * 1024;
-        let path = active_resource_dir()?.join(file_name);
         let limit = if file_name == "native-encounters.json" {
             4 * MAX_BYTES
         } else {
             MAX_BYTES
         };
-        match astralia_core::distribution::read_scoped(&path, limit) {
-            Ok(bytes) if !bytes.is_empty() => Some(bytes),
-            _ => None,
-        }
+        astralia_core::distribution::read_scoped(&directory.join(file_name), limit)
     }
 
     pub fn read_profile_resource_file(

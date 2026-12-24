@@ -219,6 +219,7 @@ std::string launch_client(const fs::path& rozelle, const fs::path& root,
 #include "resources/wish_art.hpp"
 #include "resources/wish_frames.hpp"
 #include "profile_metadata.hpp"
+#include "profile_jobs.hpp"
 
 #include <capstone/capstone.h>
 #include <google/protobuf/descriptor.pb.h>
@@ -1208,10 +1209,106 @@ std::string detect_bundle_build(const fs::path&, const fs::path& input,
     return {};
 }
 
+static std::string resource_digest(const fs::path& root,const fs::path& extension) {
+    std::vector<fs::path> paths;
+    for (const auto& entry:fs::recursive_directory_iterator(root)) {
+        require(!entry.is_symlink());
+        if (!entry.is_regular_file() || entry.path().extension()!=extension) continue;
+        paths.push_back(entry.path());
+    }
+    require(!paths.empty());
+    std::vector<std::string> hashes(paths.size());
+    profile_for(paths.size(),4,[&](size_t i){hashes[i]=sha256(paths[i]);});
+    Json files=Json::object();
+    for (size_t i=0;i<paths.size();++i) {
+        const auto path=paths[i].lexically_relative(root).generic_u8string();
+        files[std::string(path.begin(),path.end())]=std::move(hashes[i]);
+    }
+    const auto bytes=files.dump();
+    return sha256_bytes({bytes.begin(),bytes.end()});
+}
+
+static fs::path resource_layout(const fs::path& input,const Json& paths,const fs::path& output,
+                                const fs::path& lua) {
+    if (paths.empty() && lua.empty()) return input;
+    const auto root=fs::canonical(input);
+    fs::create_directories(output);
+    auto link=[](const fs::path& src,const fs::path& dst) {
+        fs::create_directories(dst.parent_path());
+        std::error_code ec;
+        fs::create_hard_link(src,dst,ec);
+        if (ec) require(fs::copy_file(src,dst));
+    };
+    if (!lua.empty()) {
+        require(fs::is_directory(lua/"Scene") && fs::is_directory(root/"Data") &&
+            !fs::exists(root/"Lua") && !fs::exists(root/"Data/Lua"));
+        std::error_code ec;
+        fs::create_directory_symlink(fs::canonical(lua),output/"Lua",ec);
+        if (ec) {
+            for (const auto& entry:fs::recursive_directory_iterator(lua)) {
+                require(!entry.is_symlink());
+                if (entry.is_regular_file() && entry.path().extension()==".lua")
+                    link(entry.path(),output/"Lua"/entry.path().lexically_relative(lua));
+            }
+        }
+    }
+    std::set<fs::path> branches;
+    const auto safe=[](const fs::path& p) {
+        return !p.empty() && !p.has_root_path() && p.lexically_normal()==p &&
+            *p.begin()!=".." && p.extension()==".json";
+    };
+    for (const auto& [name,source]:paths.items()) {
+        const fs::path target(name), relative(source.get<std::string>());
+        require(safe(target) && safe(relative));
+        auto from=root/"Data"/relative;
+        require(fs::canonical(from)==from && fs::is_regular_file(from));
+        const auto dest=fs::path("Data")/target;
+        for (auto p=dest.parent_path();!p.empty();p=p.parent_path()) branches.insert(p);
+        link(from,output/dest);
+    }
+    for (fs::recursive_directory_iterator it(root),last;it!=last;++it) {
+        const auto path=it->path().lexically_relative(root);
+        require(!it->is_symlink());
+        if (it->is_directory()) {
+            if (!branches.contains(path) && std::distance(path.begin(),path.end())<=3) {
+                std::error_code ec;
+                fs::create_directory_symlink(it->path(),output/path,ec);
+                if (!ec) { it.disable_recursion_pending(); continue; }
+            }
+            fs::create_directories(output/path);
+        } else {
+            require(it->is_regular_file());
+            link(it->path(),output/path);
+        }
+    }
+    return output;
+}
+
 Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
-                               const ProfileInputs& extra_inputs,
+                               const ProfileInputs& supplied,
                                const std::string& explicit_build, const fs::path& explicit_output,
                                ProfileWorkspace& staging, bool force_overwrite, bool require_combat) {
+    ProfileInputs extra_inputs=supplied;
+    ResourceView view;
+    Json resource_proof;
+    const auto& raw_root=supplied.resources_dir;
+    require(extra_inputs.resource_bindings.empty() || extra_inputs.resource_reference.empty());
+    if (!extra_inputs.resource_reference.empty()) {
+        require(!raw_root.empty() && !supplied.client_exe.empty());
+        auto analyzer=workspace.parent_path()/"nyxora/deobf/build/resource-deobfuscator";
+#ifdef _WIN32
+        analyzer+=".exe";
+#endif
+        const auto dest=staging.path/"bindings";
+        auto publication=extra_inputs.metadata_path;
+        if (fs::is_regular_file(publication)) publication=publication.parent_path();
+        if (publication.filename()=="metadata") publication=publication.parent_path();
+        const auto args=std::vector<std::string>{analyzer.string(),"--publication",publication.string(),
+            "--binary",extra_inputs.client_exe.string(),"--bindings",raw_root.string(),
+            "--reference",extra_inputs.resource_reference.string(),"--out",dest.string()};
+        require(fs::is_regular_file(analyzer) && run(args,staging.path/"binding.log")==0);
+        extra_inputs.resource_bindings=dest/"resource-bindings.json";
+    }
     const auto& translations = extra_inputs.translations;
     const auto& against = extra_inputs.against;
 
@@ -1219,7 +1316,7 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     std::shared_future<std::string> executable_hash;
     if (!extra_inputs.client_exe.empty())
         executable_hash = std::async(std::launch::async, [&] {
-            if (extra_inputs.resources_dir.empty()) return sha256(extra_inputs.client_exe);
+            if (raw_root.empty()) return sha256(extra_inputs.client_exe);
             executable_bytes = mizuki_analysis::PeImage::read_file(extra_inputs.client_exe.string());
             return sha256_bytes(executable_bytes);
         }).share();
@@ -1228,7 +1325,6 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     });
 
     std::optional<ResourceInputs> resource_inputs;
-    if (!extra_inputs.resources_dir.empty()) resource_inputs.emplace(extra_inputs.resources_dir);
     const auto bundle = load_deobf_bundle(input, translations, staging.path / "work");
     require(!bundle.packets.empty());
 
@@ -1277,6 +1373,27 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     }
     const auto receipt = read_json(transforms_path);
     const auto binary_hash = receipt.at("binary").at("sha256").get<std::string>();
+    const auto bindings_path=resolve_sidecar(extra_inputs.resource_bindings,"resource-bindings.json");
+    Json paths=Json::object();
+    if (!raw_root.empty() && !bindings_path.empty()) {
+        const auto bindings=read_json(bindings_path);
+        require(bindings.at("schema")=="nyxora.resource-bindings/1" &&
+            bindings.at("client_sha256")==binary_hash && bindings.at("metadata_sha256")==sha256(metadata_path) &&
+            bindings.at("data_sha256")==resource_digest(raw_root/"Data",".json"));
+        paths=bindings.at("paths");
+        require(paths.is_object());
+        resource_proof={{"sha256",sha256(bindings_path)},{"fields",bindings.at("fields").size()},
+            {"data_sha256",bindings.at("data_sha256")},
+            {"types",bindings.at("types").size()},{"paths",bindings.at("paths").size()},
+            {"conflicts",bindings.at("conflicts").size()},{"reference_used",bindings.at("reference_used")},
+            {"resource_receipt",bindings.at("resource_receipt")}};
+    }
+    require(!raw_root.empty() || (supplied.lua_root.empty() && supplied.resource_bindings.empty()));
+    if (!raw_root.empty()) {
+        extra_inputs.resources_dir=resource_layout(raw_root,paths,staging.path/"inputs",supplied.lua_root);
+        if (!bindings_path.empty()) view.open(extra_inputs.resources_dir/"Data",bindings_path);
+    }
+    if (!extra_inputs.resources_dir.empty()) resource_inputs.emplace(extra_inputs.resources_dir);
     const auto verify_binary = [&binary_hash](const std::shared_future<std::string>& digest) {
         if (digest.valid())
             require(digest.get() == binary_hash);
@@ -1340,7 +1457,8 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     fs::path output = explicit_output.empty() ? (workspace / "profiles/generated" / build) : explicit_output;
     staging.check_output(output, {input, extra_inputs.translations, extra_inputs.against,
         extra_inputs.transforms_json, extra_inputs.crypto_json, extra_inputs.symbols_json,
-        extra_inputs.metadata_path, extra_inputs.client_exe, extra_inputs.resources_dir, extra_inputs.combat_defaults});
+        extra_inputs.metadata_path, extra_inputs.client_exe, raw_root, extra_inputs.combat_defaults,
+        supplied.resource_reference,supplied.resource_bindings,supplied.lua_root});
     if (fs::exists(fs::symlink_status(output))) {
         require(force_overwrite);
     }
@@ -1532,6 +1650,10 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     fs::path combat_defaults;
     Json optional_omissions = Json::object();
     Json profile_diagnostics = aliases.diagnostics;
+    if (!resource_proof.is_null()) profile_diagnostics["resource_bindings"]=resource_proof;
+    if (!supplied.lua_root.empty())
+        profile_diagnostics["lua"]={{"source","external"},{"build_verified",false},
+            {"sha256",resource_digest(supplied.lua_root,".lua")}};
     profile_diagnostics["hit_damage"] = damage_evidence ? *damage_evidence :
         Json{{"status","legacy_receipt_without_native_damage_evidence"}};
     require(extra_inputs.combat_defaults.empty() || resources_enabled);
@@ -1545,12 +1667,15 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
             }
         }
         const auto defaults = data / "_BinOutput/Common/ConfigGlobalCombat.json";
+        const auto asset_path=[&](const fs::path& path) {
+            return path.lexically_relative(root).generic_string();
+        };
         if (resources_enabled && !fs::is_regular_file(defaults)) {
             if (fs::is_regular_file(extra_inputs.combat_defaults)) {
                 combat_defaults = extra_inputs.combat_defaults;
                 profile_diagnostics["combat_defaults"] = {
                     {"source", "supplied_reference"},
-                    {"missing_target_file", defaults.string()},
+                    {"missing_target_file", asset_path(defaults)},
                     {"reference", combat_defaults.string()},
                     {"sha256", sha256(combat_defaults)},
                 };
@@ -1567,9 +1692,9 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
                 if (fs::is_regular_file(team_abilities) && fs::is_regular_file(default_avatars)) {
                     profile_diagnostics["combat_defaults"] = {
                         {"source", "derived_from_target_ability_temp"},
-                        {"missing_target_file", defaults.string()},
-                        {"team_source", team_abilities.string()},
-                        {"avatar_source", default_avatars.string()},
+                        {"missing_target_file", asset_path(defaults)},
+                        {"team_source", asset_path(team_abilities)},
+                        {"avatar_source", asset_path(default_avatars)},
                     };
                 } else {
                     issues["missing_resource_defaults"].push_back({
@@ -1802,8 +1927,11 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
     if (resources_enabled) {
         fs::create_directories(out_stage / "resources");
         base_catalogs = std::async(std::launch::async, [&] {
-            return compile_base_catalogs(workspace, extra_inputs.resources_dir, bundle, build,
+            auto catalogs=compile_base_catalogs(workspace, extra_inputs.resources_dir, bundle, build,
                                          out_stage / "resources", combat_defaults, metadata_path, *resource_inputs, excel_tables);
+            const auto rel=fs::absolute(raw_root).lexically_relative(workspace);
+            catalogs.summary["source_root"]=(rel.empty()?raw_root.filename():rel).generic_string();
+            return catalogs;
         });
     }
 
@@ -2937,6 +3065,13 @@ Json generate_enhanced_profile(const fs::path& workspace, const fs::path& input,
         "contract-report.json",
     };
     for (const auto& a : extra_artifacts) artifacts.push_back(a);
+    if (!resource_proof.is_null()) {
+        const auto dest=out_stage/"resource-bindings.json";
+        fs::copy_file(bindings_path,dest);
+        require(resource_proof.at("sha256")==sha256(dest));
+        artifacts.push_back("resource-bindings.json");
+        sources["resource_bindings"]={{"file",dest.filename().string()},{"sha256",resource_proof.at("sha256")}};
+    }
     if (!against.empty()) artifacts.push_back("packet-id-diff.json");
     for (const auto& file : bundle.all_protos)
         if (file != bundle.main_proto) artifacts.push_back(file.filename().string());
@@ -3288,6 +3423,9 @@ int create_catalog(const fs::path& workspace, const fs::path& input, Options opt
         extra.metadata_path = path_option(options, "--metadata");
         extra.client_exe = path_option(options, "--client-exe");
         extra.resources_dir = path_option(options, "--resources");
+        extra.resource_reference = path_option(options, "--resource-reference");
+        extra.resource_bindings = path_option(options, "--resource-bindings");
+        extra.lua_root = path_option(options, "--lua-root");
         ProfileWorkspace staging(workspace);
         generate_enhanced_profile(workspace, input, extra, explicit_build, output, staging, force, false);
         return 0;
@@ -3476,16 +3614,23 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
         progress.finish(Protocol, "Done");
 
         const auto resources = path_option(options, "--resources");
+        const auto reference=path_option(options,"--resource-reference");
+        const auto bindings=path_option(options,"--resource-bindings");
+        const auto lua=path_option(options,"--lua-root");
+        require((reference.empty() && bindings.empty() && lua.empty()) ||
+                (!resources.empty() && !recovery.empty()));
         if (!resources.empty()) {
             progress.start(Resources);
             const auto resource_receipt = read_json(resources / "receipt.json");
             require(result.contains("client_sha256") &&
                         resource_receipt.at("client_sha256") == result.at("client_sha256") &&
                         resource_receipt.at("resources_complete") == true);
-            for (const auto& name : {"_ExcelBinOutput", "_BinOutput", "TextMap"}) {
+            for (const auto& name : {"_ExcelBinOutput", "_BinOutput"}) {
                 require(fs::is_directory(resources / "Data" / name) &&
                             !fs::is_empty(resources / "Data" / name));
             }
+            const auto text=fs::is_directory(resources/"TextMap") ? resources/"TextMap" : resources/"Data/TextMap";
+            require(fs::is_directory(text) && !fs::is_empty(text));
             const auto compiler = binary.parent_path() / combat_compiler;
             if (recovery.empty()) {
                 const auto log = root / "resources.log";
@@ -3516,6 +3661,9 @@ int update(const fs::path& workspace, const fs::path& input, const fs::path& bin
                 extra.symbols_json = published / "client_symbols.json";
             extra.client_exe = exe;
             extra.resources_dir = resources;
+            extra.resource_reference=reference;
+            extra.resource_bindings=bindings;
+            extra.lua_root=lua;
             generate_enhanced_profile(workspace, recovery, extra, build, profile_out, staging, true, !resources.empty());
             return 0;
         }
@@ -3573,9 +3721,10 @@ int main(int argc, char** argv) {
         const std::set<std::string> keys = catalog_mode
             ? std::set<std::string>{"--build", "--out", "--translations", "--against",
                                     "--transforms", "--crypto", "--symbols", "--metadata", "--resources", "--client-exe",
-                                    "--combat-defaults"}
+                                    "--combat-defaults","--resource-reference","--resource-bindings","--lua-root"}
             : std::set<std::string>{"--build", "--out", "--dump",
-                "--obfproto", "--packet-ids", "--recovery", "--resources", "--pid"};
+                "--obfproto", "--packet-ids", "--recovery", "--resources", "--pid",
+                "--resource-reference","--resource-bindings","--lua-root"};
         for (int i = first_option; i < argc; ++i) {
             const std::string key = argv[i];
             if (catalog_mode && (key == "--force" || key == "--allow-partial")) {
@@ -3604,6 +3753,9 @@ int main(int argc, char** argv) {
 #pragma region profile_json.cpp
 #define ASTRALIA_JSON_IMPLEMENTATION
 #include "profile_json.hpp"
+#include "profile_io.hpp"
+#include <unordered_map>
+#include <unordered_set>
 #include <algorithm>
 #include <charconv>
 #ifdef ASTRALIA_SIMDJSON
@@ -3612,6 +3764,196 @@ int main(int argc, char** argv) {
 
 namespace astralia::update {
 using Document = nlohmann::json;
+
+namespace {
+struct ResourceSchema {
+    std::filesystem::path root, source;
+    std::unordered_map<std::string,std::string> fields, types;
+    Document projections, tagged, defaults, sequences;
+};
+std::optional<ResourceSchema> resource_schema;
+
+struct ResourceReader {
+    const ResourceSchema& schema;
+    const std::string& input;
+    std::string output;
+    size_t at=0, start=0;
+    void skip() {
+        at=input.find_first_not_of(" \r\n\t",at);
+        if (at==input.npos) throw std::runtime_error("");
+    }
+    void replace(size_t from,const std::string& value) {
+        output.append(input,start,from-start);
+        output+=value;
+        start=at;
+    }
+    std::string token() {
+        const auto from=at;
+        if (input.at(at++)!='"') throw std::runtime_error("");
+        bool escaped=false;
+        for (;;) {
+            at=input.find_first_of("\\\"",at);
+            if (at==input.npos) throw std::runtime_error("");
+            if (input[at++]=='"') break;
+            escaped=true;
+            ++at;
+        }
+        return escaped ? Document::parse(input.substr(from,at-from)).get<std::string>() :
+            input.substr(from+1,at-from-2);
+    }
+    static void unwrap(Document& value,const Document& rule) {
+        const auto* node=&value;
+        for (const auto& name:rule.at("path")) {
+            if (!node->is_object()) return;
+            const auto item=node->find(name.get_ref<const std::string&>());
+            if (item==node->end()) {
+                if (node->empty() && rule.value("zero",false)) value=0;
+                return;
+            }
+            if (node->size()!=1) return;
+            node=&*item;
+        }
+        if (node->is_primitive()) value=Document(*node);
+    }
+    std::optional<Document> scalar(const std::string& slot,const Document& node) const {
+        if (!node.is_object() || !node.contains("$type") || !node.at("$type").is_string()) return {};
+        const auto& type=node.at("$type").get_ref<const std::string&>();
+        const auto& types=schema.tagged.at(slot);
+        if (!types.contains(type)) return {};
+        const Document* payload=nullptr;
+        for (const auto& [label,value]:node.items()) {
+            if (!types.at(type).contains(label)) continue;
+            if (payload || !(value.is_number() || value.is_string())) throw std::runtime_error("");
+            payload=&value;
+        }
+        if (payload) return *payload;
+        if (node.size()==1 && schema.defaults.contains(slot) && schema.defaults.at(slot).contains(type))
+            return schema.defaults.at(slot).at(type);
+        return {};
+    }
+    std::optional<Document> project_box(const std::string& slot,const Document& node) const {
+        if (auto value=scalar(slot,node)) return value;
+        if (node.size()!=2 || !node.contains("$type") || !node.at("$type").is_string() ||
+            !schema.sequences.contains(slot)) return {};
+        const auto& rules=schema.sequences.at(slot);
+        const auto& type=node.at("$type").get_ref<const std::string&>();
+        if (!rules.contains(type)) return {};
+        const auto& rule=rules.at(type);
+        const auto& key=rule.at("field").get_ref<const std::string&>();
+        const auto& atoms=rule.at("atoms");
+        if (!node.contains(key) || !node.at(key).is_array()) return {};
+        auto result=Document::array();
+        for (const auto& item:node.at(key)) {
+            if (auto value=scalar(slot,item)) result.push_back(std::move(*value));
+            else if (const auto found=atoms.find(item.dump());found!=atoms.end()) result.push_back(*found);
+            else return {};
+        }
+        return result;
+    }
+    void read(unsigned depth,const std::string& key={}) {
+        if (depth>256) throw std::runtime_error("");
+        skip();
+        const auto from=at;
+        const char c=input[at];
+        if (c=='"') {
+            const auto name=token();
+            if (key=="$type")
+                if (auto i=schema.types.find(name);i!=schema.types.end()) replace(from,Document(i->second).dump());
+            return;
+        }
+        if (c!='{' && c!='[') {
+            at=input.find_first_of(",]} \r\n\t",at);
+            if (at==input.npos) at=input.size();
+            if (at==from) throw std::runtime_error("");
+            return;
+        }
+        const char end=c=='{' ? '}' : ']';
+        const auto rule=schema.projections.find(key);
+        const auto saved=output.size(), before=start;
+        ++at;
+        skip();
+        std::unordered_set<std::string> names;
+        std::string wrapper;
+        if (input[at]!=end) for (;;) {
+            std::string name;
+            if (c=='{') {
+                const auto pos=at;
+                name=token();
+                if (schema.tagged.contains(name)) wrapper=name;
+                if (auto i=schema.fields.find(name);i!=schema.fields.end()) {
+                    name=i->second;
+                    replace(pos,Document(name).dump());
+                }
+                if (!names.insert(name).second) throw std::runtime_error("");
+                skip();
+                if (input.at(at++)!=':') throw std::runtime_error("");
+            }
+            read(depth+1,name);
+            skip();
+            if (input[at]==end) break;
+            if (input[at++]!=',') throw std::runtime_error("");
+            skip();
+        }
+        ++at;
+        if (!wrapper.empty() && names.size()==1) {
+            const auto box=Document::parse(input.substr(from,at-from));
+            if (auto value=project_box(wrapper,box.at(wrapper))) {
+                output.resize(saved);
+                start=before;
+                replace(from,value->dump());
+                return;
+            }
+        }
+        if (rule!=schema.projections.end() && c=='{') {
+            auto doc=Document::parse(input.substr(from,at-from));
+            const auto old=doc;
+            if (rule->value("dictionary",false)) {
+                for (auto& entry:doc) unwrap(entry,*rule);
+            } else unwrap(doc,*rule);
+            if (old!=doc) {
+                output.resize(saved);
+                start=before;
+                replace(from,doc.dump());
+            }
+        }
+    }
+};
+}
+
+void ResourceView::open(const std::filesystem::path& data,const std::filesystem::path& bindings) {
+    if (resource_schema || !std::filesystem::is_directory(data)) throw std::runtime_error("");
+    const auto doc=Document::parse(std::ifstream(bindings));
+    if (doc.at("schema")!="nyxora.resource-bindings/1") throw std::runtime_error("");
+    ResourceSchema value;
+    value.root=std::filesystem::absolute(data).lexically_normal();
+    value.source=bindings;
+    doc.at("fields").get_to(value.fields);
+    doc.at("types").get_to(value.types);
+    value.projections=doc.value("projections",Document::object());
+    value.tagged=doc.value("tagged",Document::object());
+    value.defaults=doc.value("tagged_defaults",Document::object());
+    value.sequences=doc.value("sequences",Document::object());
+    resource_schema.emplace(std::move(value));
+    active_=true;
+}
+ResourceView::~ResourceView() {
+    if (active_) resource_schema.reset();
+}
+std::vector<std::string> ResourceView::command(std::vector<std::string> args) {
+    if (resource_schema) args.insert(args.end(),{"--resource-bindings",resource_schema->source.string()});
+    return args;
+}
+std::string ResourceView::project(const std::filesystem::path& file,std::string bytes) {
+    if (!resource_schema || file.extension()!=".json") return bytes;
+    const auto rel=std::filesystem::absolute(file).lexically_normal().lexically_relative(resource_schema->root);
+    if (rel.empty() || *rel.begin()=="..") return bytes;
+    ResourceReader reader{*resource_schema,bytes,{}};
+    reader.read(0);
+    if (bytes.find_first_not_of(" \r\t\n",reader.at)!=bytes.npos) throw std::runtime_error("");
+    if (!reader.start) return bytes;
+    reader.output.append(bytes,reader.start);
+    return std::move(reader.output);
+}
 
 #ifdef ASTRALIA_SIMDJSON
 namespace {

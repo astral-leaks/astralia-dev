@@ -214,6 +214,9 @@ struct ProfileInputs {
     fs::path metadata_path;
     fs::path client_exe;
     fs::path resources_dir;
+    fs::path resource_reference;
+    fs::path resource_bindings;
+    fs::path lua_root;
     bool allow_partial = false;
     fs::path combat_defaults;
 };
@@ -2510,6 +2513,7 @@ struct ProfileAliases {
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace astralia::update {
 
@@ -2526,7 +2530,7 @@ public:
     std::FILE* get() const noexcept { return handle_.get(); }
 };
 
-inline std::string read_profile_bytes(const ProfileInput& input, const std::filesystem::path& file) {
+inline std::string read_input_bytes(const ProfileInput& input, const std::filesystem::path& file) {
     if (!input) throw std::runtime_error("");
     const auto size = std::filesystem::file_size(file);
     if (size >= std::string{}.max_size())
@@ -2538,6 +2542,56 @@ inline std::string read_profile_bytes(const ProfileInput& input, const std::file
         throw std::runtime_error("");
     bytes.pop_back();
     return bytes;
+}
+
+#ifdef ASTRALIA_SHARED_JSON
+class ResourceView {
+public:
+    ResourceView() = default;
+    ResourceView(const ResourceView&) = delete;
+    ResourceView& operator=(const ResourceView&) = delete;
+    ~ResourceView();
+    void open(const std::filesystem::path& data, const std::filesystem::path& bindings);
+    template<class Char> void arguments(int& argc, Char** argv) {
+        if (argc >= 5 && std::filesystem::path(argv[argc-2]) == "--resource-bindings") {
+            std::filesystem::path data(argv[1]);
+            if (std::filesystem::is_directory(data / "Data")) data /= "Data";
+            open(data,argv[argc-1]);
+            argc -= 2;
+        }
+    }
+    static std::vector<std::string> command(std::vector<std::string> args);
+    static std::string project(const std::filesystem::path& file, std::string bytes);
+private:
+    bool active_ = false;
+};
+#endif
+
+inline std::string read_profile_bytes(const ProfileInput& input, const std::filesystem::path& file) {
+#ifdef ASTRALIA_SHARED_JSON
+    return ResourceView::project(file,read_input_bytes(input,file));
+#else
+    return read_input_bytes(input,file);
+#endif
+}
+
+template<class Parser>
+auto read_resource_document(const std::filesystem::path& file,Parser parse) {
+    namespace fs=std::filesystem;
+    using Document=decltype(parse(std::string{}));
+    if (ProfileInput input(file); input) return parse(read_profile_bytes(input,file));
+    if (fs::exists(file)) throw std::runtime_error("");
+    if (!file.filename().string().ends_with(".combined.json")) return Document(nullptr);
+    const auto directory=file.parent_path()/file.stem().stem();
+    if (!fs::is_directory(directory)) return Document(nullptr);
+    auto result=Document::object();
+    for (const auto& part:fs::directory_iterator(directory)) {
+        if (!part.is_regular_file() || part.path().extension()!=".json") continue;
+        ProfileInput input(part.path());
+        if (!input) throw std::runtime_error("");
+        result[part.path().filename().string()]=parse(read_profile_bytes(input,part.path()));
+    }
+    return result;
 }
 
 inline std::filesystem::path find_helper_binary(const std::filesystem::path& workspace,
@@ -2685,6 +2739,31 @@ inline void compile_groups(Json& summary, const std::vector<ProfileJob>& groups)
 #include <vector>
 
 namespace astralia::update {
+
+inline const nlohmann::json* resource_member(const nlohmann::json& row,std::string_view key) {
+    if (!row.is_object()) return nullptr;
+    auto component=row.find(key);
+    const auto alternate=row.find("_"+std::string(key));
+    if (component==row.end()) component=alternate;
+    else if (alternate!=row.end() && *component!=*alternate) throw std::runtime_error("");
+    return component==row.end()?nullptr:&*component;
+}
+
+template<class Value>
+Value resource_value(const nlohmann::json& row,std::string_view key,Value fallback) {
+    const auto component=resource_member(row,key);
+    return component?component->get<Value>():fallback;
+}
+
+inline std::optional<double> coordinate(const nlohmann::json& row,std::string_view key) {
+    const auto component=resource_member(row,key);
+    if (!component) return {};
+    return component->get<double>();
+}
+
+inline double axis_value(const nlohmann::json& row,std::string_view key) {
+    return coordinate(row,key).value_or(0.);
+}
 
 inline const nlohmann::json& borrowed_field(const nlohmann::json& row, std::string_view key,
                                               const nlohmann::json& empty) {
@@ -4772,9 +4851,7 @@ void expand_rotation(Json& row);
 
 template <typename Document>
 Document read_json_optional(const fs::path& path) {
-    ProfileInput in(path);
-    if (!in) return nullptr;
-    return Document::parse(read_profile_bytes(in, path));
+    return read_resource_document(path,[](const auto& bytes){return Document::parse(bytes);});
 }
 
 class TextMaps {
@@ -6418,7 +6495,7 @@ void compile_projectile_trials(const fs::path& workspace, const fs::path& out,
                      {"staging",spec.at("staging")},{"roles",Json::object()}};
         result["staging"]["anchor_point"]=std::stoul(axis.anchor);
         const auto& p=points.at("points").at(axis.anchor).at("tranPos");
-        result["position"]=Json::array({p.value("_x",0.),p.value("_y",0.),p.value("_z",0.)});
+        result["position"]=Json::array({axis_value(p,"x"),axis_value(p,"y"),axis_value(p,"z")});
         std::map<std::string,std::string> paths;
         for (const auto* path:{"_BinOutput/GadgetPath/GadgetPathData.json","_BinOutput/AbilityPath/AbilityPathData.json"}) {
             const Json index=read(path);
@@ -6693,6 +6770,7 @@ inline void compile_sky_dials(Json& chains,const fs::path& excel,const fs::path&
 
 #pragma region resources/quest_encounters.hpp
 #pragma once
+#include "../profile_json.hpp"
 #include <cmath>
 #include <limits>
 namespace astralia::update::catalog {
@@ -6713,11 +6791,11 @@ inline MirrorAxis mirror_axis(const Json& points) {
     const auto nearest=[&](const Json& from, bool forward){
         std::string found;
         const auto& p=from.at("tranPos");
-        const auto yaw=from.value("tranRot",Json::object()).value("_y",0.)*std::acos(-1.)/180.;
+        const auto yaw=axis_value(from.value("tranRot",Json::object()),"y")*std::acos(-1.)/180.;
         double best=std::numeric_limits<double>::max();
         for(const auto& key:mirrors) {
             const auto& to=points.at(key).at("tranPos");
-            double x=to.value("_x",0.)-p.value("_x",0.),z=to.value("_z",0.)-p.value("_z",0.);
+            double x=axis_value(to,"x")-axis_value(p,"x"),z=axis_value(to,"z")-axis_value(p,"z");
             if (forward && x*std::sin(yaw)+z*std::cos(yaw)<=0) continue;
             const double dist=x*x+z*z;
             if(dist==best) found.clear();
@@ -6733,8 +6811,8 @@ inline MirrorAxis mirror_axis(const Json& points) {
         const auto& obj=points.at(key);
         const auto& pos=obj.at("tranPos");
         const auto size=obj.value("size",Json::object());
-        return std::abs(at.value("_x",0.)-pos.value("_x",0.))<=size.value("_x",0.) &&
-               std::abs(at.value("_z",0.)-pos.value("_z",0.))<=size.value("_z",0.);
+        return std::abs(axis_value(at,"x")-axis_value(pos,"x"))<=axis_value(size,"x") &&
+               std::abs(axis_value(at,"z")-axis_value(pos,"z"))<=axis_value(size,"z");
     });
     return {entry,nearest(points.at(entry),true)};
 }
@@ -7782,7 +7860,7 @@ inline void quest_routes(Json& chains, const Json& mains, const Json& marks,
                     if(!id||!points.at("points").contains(name))continue;
                     const auto& pt=points.at("points").at(name);
                     if(!pt.contains("tranPos")||!pt.contains("tranRot"))continue;
-                    auto xyz=[](const Json& v){return Json::array({v.value("_x",0.),v.value("_y",0.),v.value("_z",0.)});};
+                    auto xyz=[](const Json& v){return Json::array({axis_value(v,"x"),axis_value(v,"y"),axis_value(v,"z")});};
                     auto pos=xyz(pt.at("tranPos"));
                     auto inside=[&](const Json& target){
                         double d=0;
@@ -8017,8 +8095,9 @@ inline Json region_journals(const fs::path& excel,Json& issues){
                 if(!p.contains("minArea")||!p.contains("maxArea"))continue;
                 const auto& low=p.at("minArea");
                 const auto& high=p.at("maxArea");
-                if(!low.contains("_x")||!low.contains("_z")||!high.contains("_x")||!high.contains("_z"))continue;
-                bounds.push_back(Json::array({id,low.at("_x"),low.at("_z"),high.at("_x"),high.at("_z")}));
+                const auto x=coordinate(low,"x"),z=coordinate(low,"z"),u=coordinate(high,"x"),v=coordinate(high,"z");
+                if(!x||!z||!u||!v)continue;
+                bounds.push_back(Json::array({id,*x,*z,*u,*v}));
             }
             result.push_back({{"scene",scene},{"areas",ids},{"bounds",bounds},{"ability",name},{"key",key},{"active",on},{"inactive",off}});
         }
